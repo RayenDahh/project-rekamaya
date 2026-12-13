@@ -1,0 +1,469 @@
+document.addEventListener('DOMContentLoaded', function () {
+
+  renderPaketSection();
+  renderPaketDropdown();
+
+  //form pendaftaran hanya untuk pelanggan yang sudah login; arahkan ke login sejak awal
+  if (document.getElementById('paketSelect') && document.getElementById('nama') &&
+      localStorage.getItem('role') !== 'user') {
+    alert('Silakan login atau daftar akun terlebih dahulu untuk mendaftar paket.');
+    location.href = 'login.html?next=' + encodeURIComponent('daftar.html' + location.search);
+    return;
+  }
+
+  const hamburger  = document.querySelector('.nav-hamburger');
+  const mobileNav  = document.querySelector('.mobile-nav');
+  const mobileClose = document.querySelector('.mobile-nav-close');
+
+  if (hamburger && mobileNav && mobileClose) {
+    hamburger.addEventListener('click', () => {
+      mobileNav.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+
+    mobileClose.addEventListener('click', closeMobileNav);
+
+    mobileNav.addEventListener('click', function (e) {
+      if (e.target === mobileNav) closeMobileNav();
+    });
+
+    function closeMobileNav() {
+      mobileNav.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('.mobile-nav-links a').forEach(link => {
+      link.addEventListener('click', closeMobileNav);
+    });
+  }
+
+  const navbar = document.querySelector('.navbar');
+  if (navbar) {
+    window.addEventListener('scroll', () => {
+      navbar.style.boxShadow = window.scrollY > 20
+        ? '0 2px 16px rgba(0,0,0,0.08)'
+        : 'none';
+    });
+  }
+
+  const pkgTabs     = document.querySelectorAll('.pkg-tab');
+  const pkgContents = document.querySelectorAll('.pkg-content');
+
+  pkgTabs.forEach(tab => {
+    tab.addEventListener('click', function () {
+      const target = this.dataset.tab;
+
+      pkgTabs.forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+
+      pkgContents.forEach(content => {
+        content.classList.remove('active');
+        content.style.display = 'none';
+      });
+
+      const active = document.querySelector(`.pkg-content[data-tab="${target}"]`);
+      if (active) {
+        active.style.display = 'grid';
+        active.classList.add('active');
+      }
+    });
+  });
+
+  if (pkgContents.length > 0) {
+    pkgContents.forEach((c, i) => {
+      c.style.display = i === 0 ? 'grid' : 'none';
+    });
+  }
+
+  document.querySelectorAll('.faq-item').forEach(item => {
+    item.querySelector('.faq-question').addEventListener('click', function () {
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(fi => fi.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+      const href = this.getAttribute('href');
+      if (!href || href === '#') {          //link kosong ("#"): jangan dipakai sebagai selector
+        e.preventDefault();
+        return;
+      }
+      const target = document.querySelector(href);
+      if (target) {
+        e.preventDefault();
+        const top = target.getBoundingClientRect().top + window.scrollY - 80;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    });
+  });
+
+  const animateEls = document.querySelectorAll(
+    '.why-card, .pkg-card, .tech-card, .testi-card, .area-item, .faq-item'
+  );
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.style.opacity    = '1';
+          entry.target.style.transform  = entry.target.classList.contains('popular')
+            ? 'scale(1.03) translateY(0)'
+            : 'translateY(0)';
+        }, i * 60);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  animateEls.forEach(el => {
+    el.style.opacity   = '0';
+    el.style.transform = el.classList.contains('popular')
+      ? 'scale(1.03) translateY(20px)'
+      : 'translateY(20px)';
+    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    observer.observe(el);
+  });
+
+  const waNumber = '6281336399993';
+  document.querySelectorAll('.btn-wa').forEach(button => {
+    button.addEventListener('click', function () {
+      const pesan = 'Halo Admin Rekamaya, saya ingin bertanya mengenai layanan internet Rekamaya.';
+      window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(pesan)}`, '_blank');
+    });
+  });
+
+  const sections  = document.querySelectorAll('section[id]');
+  const navLinks  = document.querySelectorAll('.nav-links a');
+
+  const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(link => {
+          link.style.color = link.getAttribute('href') === `#${entry.target.id}`
+            ? 'var(--purple)'
+            : '';
+        });
+      }
+    });
+  }, { threshold: 0.4 });
+
+  sections.forEach(sec => sectionObserver.observe(sec));
+
+});
+
+
+//login: admin & owner ditulis langsung di kode (tanpa database), user biasa dicek dari localStorage
+function login() {
+  const username = document.getElementById('username')?.value.trim();
+  const password = document.getElementById('password')?.value.trim();
+
+  if (!username || !password) {
+    alert('Username dan Password wajib diisi!');
+    return;
+  }
+
+  if (username === 'admin' && password === 'admin123') {
+    localStorage.setItem('role', 'admin');
+    localStorage.setItem('username', 'admin');
+    localStorage.setItem('currentUser', JSON.stringify({ username: 'admin', role: 'admin' }));
+    location.href = 'admin.html';
+    return;
+  }
+
+  if (username === 'owner' && password === 'owner123') {
+    localStorage.setItem('role', 'owner');
+    localStorage.setItem('username', 'owner');
+    localStorage.setItem('currentUser', JSON.stringify({ username: 'owner', role: 'owner' }));
+    location.href = 'owner.html';
+    return;
+  }
+
+  const users = JSON.parse(localStorage.getItem('users')) || [];
+  const user  = users.find(u => u.username === username && u.password === password);
+
+  if (user) {
+    localStorage.setItem('role', 'user');
+    localStorage.setItem('username', user.username);
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    //kembali ke halaman asal (?next=) kalau ada
+    const next = new URLSearchParams(location.search).get('next');
+    location.href = (next && /^[a-z0-9_-]+\.html(\?[a-z0-9_%.=&+-]*)?$/i.test(next)) ? next : 'index.html';
+  } else {
+    alert('Username atau password salah!');
+  }
+}
+
+//simpan akun baru ke localStorage; username admin/owner atau yang sudah ada ditolak
+function registerUser() {
+  const username = document.getElementById('username')?.value.trim();
+  const password = document.getElementById('password')?.value.trim();
+  const confirmPassword = document.getElementById('confirmPassword')?.value.trim();
+
+  if (!username || !password || !confirmPassword) {
+    alert('Username, Password, dan Konfirmasi Password wajib diisi!');
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    alert('Konfirmasi password tidak sama!');
+    return;
+  }
+
+  if (username === 'admin' || username === 'owner') {
+    alert('Username tersebut tidak diperbolehkan!');
+    return;
+  }
+
+  let users = JSON.parse(localStorage.getItem('users')) || [];
+
+  if (users.find(u => u.username === username)) {
+    alert('Username sudah digunakan!');
+    return;
+  }
+
+  users.push({ username, password, role: 'user' });
+  localStorage.setItem('users', JSON.stringify(users));
+  alert('Registrasi berhasil! Silakan login.');
+  window.location.href = 'login.html';
+}
+
+function logout() {
+  localStorage.removeItem('role');
+  localStorage.removeItem('username');
+  localStorage.removeItem('currentUser');
+  location.href = 'login.html';
+}
+
+//kirim pendaftaran paket, statusnya "Menunggu Approval" sampai disetujui admin
+function daftar() {
+  const nama    = document.getElementById('nama')?.value.trim();
+  const alamat  = document.getElementById('alamat')?.value.trim();
+  const telepon = document.getElementById('telepon')?.value.trim();
+  const paket   = document.getElementById('paketSelect')?.value;
+
+  if (!nama || !alamat || !telepon || !paket) {
+    alert('Semua data wajib diisi!');
+    return;
+  }
+
+  const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+  if (!currentUser || localStorage.getItem('role') !== 'user') {
+    alert('Silakan login sebagai pelanggan terlebih dahulu!');
+    window.location.href = 'login.html?next=' + encodeURIComponent('daftar.html' + location.search);
+    return;
+  }
+
+  let pendaftaran = JSON.parse(localStorage.getItem('pendaftaran')) || [];
+
+  //satu akun hanya boleh punya satu pendaftaran yang masih menunggu (cegah klik ganda / data dobel)
+  if (pendaftaran.some(x => x.username === currentUser.username && x.status === 'Menunggu Approval')) {
+    alert('Pendaftaran Anda sebelumnya masih menunggu persetujuan admin.');
+    window.location.href = 'index.html';
+    return;
+  }
+
+  pendaftaran.push({
+    id:       Date.now(),          //dipakai juga sebagai tanggal daftar
+    username: currentUser.username,
+    nama:     nama,
+    alamat:   alamat,
+    telepon:  telepon.replace(/^0/, '62'),
+    paket:    paket,
+    status:   'Menunggu Approval',
+    tanggal:  new Date().toLocaleString('id-ID'),
+  });
+
+  localStorage.setItem('pendaftaran', JSON.stringify(pendaftaran));
+  alert('Pendaftaran berhasil dikirim! Silakan tunggu persetujuan admin.');
+  window.location.href = 'index.html';
+}
+
+(function initProfileDropdown() {
+  const wrapper = document.getElementById('profileWrapper');
+  if (!wrapper) return;
+
+  const role     = localStorage.getItem('role');
+  const username = localStorage.getItem('username') || '';
+
+  const loginBtn  = document.getElementById('navLoginBtn');
+  const daftarBtn = document.getElementById('navDaftarBtn');
+
+  if (role === 'user' && username) {
+    if (loginBtn)  loginBtn.style.display  = 'none';
+    if (daftarBtn) daftarBtn.style.display = 'none';
+    wrapper.style.display = 'block';
+
+    const initial = username.charAt(0).toUpperCase();
+    setTextSafe('profileName',  username);
+    setTextSafe('profileAvatar', initial);
+    setTextSafe('pdAvatar',      initial);
+    setTextSafe('pdUsername',    username);
+
+    const mobileGuest = document.getElementById('mobileNavGuest');
+    const mobileUser  = document.getElementById('mobileNavUser');
+    if (mobileGuest) mobileGuest.style.display = 'none';
+    if (mobileUser)  mobileUser.style.display  = 'block';
+    setTextSafe('mobileAvatar',   initial);
+    setTextSafe('mobileUsername', username);
+
+    loadPaketStatus(username);
+    loadTagihanCount(username);
+  } else {
+    wrapper.style.display = 'none';
+  }
+
+  const trigger  = document.getElementById('profileTrigger');
+  const dropdown = document.getElementById('profileDropdown');
+  if (!trigger || !dropdown) return;
+
+  trigger.addEventListener('click', function (e) {
+    e.stopPropagation();
+    wrapper.classList.toggle('open');
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!wrapper.contains(e.target)) {
+      wrapper.classList.remove('open');
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') wrapper.classList.remove('open');
+  });
+})();
+
+function setTextSafe(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+//isi kotak status pendaftaran di dropdown profil
+function loadPaketStatus(username) {
+  const semua = JSON.parse(localStorage.getItem('pendaftaran')) || [];
+
+  const milikku = semua
+    .filter(x => x.username === username)
+    .sort((a, b) => Number(b.id) - Number(a.id));
+
+  const statusBox  = document.getElementById('pdStatusBox');
+  const paketInfo  = document.getElementById('pdPaketInfo');
+  const statusIcon  = document.getElementById('pdStatusIcon');
+  const statusTitle = document.getElementById('pdStatusTitle');
+  const statusSub   = document.getElementById('pdStatusSub');
+
+  if (!milikku.length) {
+    if (statusBox) {
+      statusBox.className = 'pd-status-box';
+      statusIcon.innerHTML   = '<i class="fi fi-rr-document"></i>';
+      statusTitle.textContent = 'Belum Mendaftar';
+      statusSub.textContent   = 'Klik "Daftar Sekarang" untuk mendaftar paket';
+    }
+    if (paketInfo) paketInfo.style.display = 'none';
+    return;
+  }
+
+  const latest = milikku[0];
+
+  const statusMap = {
+    'Menunggu Approval': {
+      cls: 'status-waiting',
+      icon: '<i class="fi fi-rr-hourglass-end"></i>',
+      title: 'Menunggu Persetujuan',
+      sub: 'Pendaftaran Anda sedang ditinjau oleh admin',
+    },
+    'Disetujui': {
+      cls: 'status-approved',
+      icon: '<i class="fi fi-rr-check"></i>',
+      title: 'Paket Disetujui',
+      sub: 'Selamat! Instalasi akan segera dijadwalkan',
+    },
+    'Ditolak': {
+      cls: 'status-rejected',
+      icon: '<i class="fi fi-rr-cross"></i>',
+      title: 'Pendaftaran Ditolak',
+      sub: 'Hubungi admin untuk informasi lebih lanjut',
+    },
+  };
+
+  const info = statusMap[latest.status] || statusMap['Menunggu Approval'];
+
+  if (statusBox) {
+    statusBox.className     = 'pd-status-box ' + info.cls;
+    statusIcon.innerHTML    = info.icon;
+    statusTitle.textContent = info.title;
+    statusSub.textContent   = info.sub;
+  }
+
+  if (paketInfo) paketInfo.style.display = 'block';
+  setTextSafe('pdPaket',   latest.paket);
+  setTextSafe('pdTanggal', latest.tanggal || '-');
+}
+
+//escape teks sebelum dimasukkan ke innerHTML
+function escHtml(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+//tampilkan kartu paket di beranda (deskripsi, fitur, harga)
+function renderPaketSection() {
+  const grid = document.getElementById('pkgGrid');
+  if (!grid) return;
+
+  const paket = getPaket();
+
+  if (!paket.length) {
+    grid.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">Belum ada paket tersedia saat ini.</p>';
+    return;
+  }
+
+  grid.innerHTML = paket.map(p => {
+    const fitur = Array.isArray(p.fitur) ? p.fitur.slice() : [];
+    //tambah baris kecepatan kalau belum ada di nama paket
+    if (p.speed && !String(p.nama).includes(p.speed)) fitur.unshift('Kecepatan ' + p.speed);
+
+    return `
+    <div class="pkg-card${p.populer ? ' popular' : ''}">
+      ${p.populer ? '<div class="popular-badge">Populer</div>' : ''}
+      <div class="pkg-name">${escHtml(p.nama)}</div>
+      ${p.deskripsi ? `<div class="pkg-desc">${escHtml(p.deskripsi)}</div>` : ''}
+      <div class="pkg-price"><sup>Rp</sup> ${escHtml(String(p.harga).replace(/^Rp\.?\s*/i, ''))} <sub>/bulan</sub></div>
+      ${fitur.length ? `<ul class="pkg-features">${fitur.map(f => `
+        <li><span class="pkg-check"><i class="fi fi-rr-check"></i></span>${escHtml(f)}</li>`).join('')}
+      </ul>` : ''}
+      <a href="daftar.html?paket=${encodeURIComponent(p.nama)}" class="btn btn-primary btn-daftar" style="width:100%" data-paket="${escHtml(p.nama)}">
+        Daftar Sekarang
+      </a>
+    </div>`;
+  }).join('');
+}
+
+//isi pilihan paket di form daftar, bisa terpilih otomatis dari ?paket=
+function renderPaketDropdown() {
+  const sel = document.getElementById('paketSelect');
+  if (!sel) return;
+
+  const paket = getPaket();
+  const params = new URLSearchParams(window.location.search);
+  const preselect = params.get('paket');
+
+  sel.innerHTML = '<option value="">Pilih Paket</option>' +
+    paket.map(p => `<option value="${escHtml(p.nama)}">${escHtml(p.nama)} \u2013 ${escHtml(p.harga)}/bulan</option>`).join('');
+
+  if (preselect && paket.some(p => p.nama === preselect)) {
+    sel.value = preselect;
+  }
+}
+
+//jumlah tagihan belum dibayar, tampil di dropdown profil
+function loadTagihanCount(username) {
+  if (typeof Pay === 'undefined') return;
+  Pay.terbitkanTagihanBulanan();
+  const n = Pay.ambilTerbaru().filter(p =>
+    p.username === username &&
+    (p.status === Pay.STATUS.BELUM || p.status === Pay.STATUS.TERLAMBAT)).length;
+  const el = document.getElementById('pdTagihanCount');
+  if (el) { el.textContent = n; el.style.display = n ? 'inline-block' : 'none'; }
+}
