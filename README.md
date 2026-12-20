@@ -1,0 +1,164 @@
+# Rekamaya
+
+Aplikasi web manajemen layanan internet **Rekamaya Inti Media**. Calon pelanggan dapat melihat paket internet dan mendaftar, pelanggan dapat membayar tagihan, admin memvalidasi pendaftaran dan pembayaran, dan owner memantau laporan pendaftaran dan keuangan.
+
+> **Status proyek:** versi HTML/CSS/JavaScript sudah selesai (data disimpan di `localStorage`). Backend **PHP** sedang dikerjakan secara bertahap. Proyek ini **tidak menggunakan database**: data disimpan dalam file **JSON**.
+
+---
+
+## Fitur
+
+### Pengunjung dan Pelanggan
+- Landing page: paket internet, cakupan layanan, testimoni, dan FAQ
+- Registrasi akun dan login
+- Formulir pendaftaran layanan internet
+- Melihat daftar tagihan, detail tagihan, dan membayar tagihan
+
+### Admin
+- Dashboard ringkasan data
+- Validasi pendaftaran (setujui atau tolak, dengan notifikasi WhatsApp)
+- Manajemen data pelanggan (tambah, ubah, hapus)
+- Manajemen paket internet (tambah, ubah, hapus)
+- Validasi pembayaran (lunasi, tolak dengan alasan, batalkan) dan penerbitan tagihan
+- Manajemen user
+
+### Owner
+- Dashboard ringkasan pendaftar, pelanggan, dan pendapatan
+- Laporan pendaftaran dan laporan keuangan dengan filter bulan dan tahun
+- Ekspor laporan ke CSV
+- Cetak laporan
+
+---
+
+## Teknologi
+
+| Bagian | Teknologi |
+|---|---|
+| Frontend | HTML5, CSS3, JavaScript (vanilla) |
+| Backend | PHP *(dalam pengerjaan)* |
+| Penyimpanan data | File JSON (tanpa database) |
+| Version control | Git dan GitHub |
+
+---
+
+## Struktur Folder
+
+```
+Rekamaya/
+├── index.html          # Landing page
+├── login.html          # Halaman login
+├── register.html       # Registrasi akun
+├── daftar.html         # Formulir pendaftaran layanan
+├── pembayaran.html     # Tagihan dan pembayaran pelanggan
+├── admin.html          # Dashboard admin
+├── owner.html          # Dashboard owner
+├── css/
+│   ├── style.css
+│   ├── dashboard.css
+│   └── pembayaran.css
+├── js/
+│   ├── script.js       # Login, registrasi, landing page
+│   ├── data-paket.js   # Data paket internet
+│   ├── admin.js        # Logika dashboard admin
+│   ├── owner.js        # Logika dashboard owner dan laporan
+│   ├── payment.js      # Logika pembayaran (shared)
+│   └── pembayaran.js   # Halaman tagihan pelanggan
+└── images/
+    ├── logo-icon.png
+    └── logo-rekamaya.png
+```
+
+Struktur tambahan yang direncanakan untuk versi PHP:
+
+```
+├── api/ atau php/      # Endpoint dan logika PHP
+├── data/               # File JSON penyimpanan data
+│   ├── users.json
+│   ├── paket.json
+│   ├── pelanggan.json
+│   ├── pendaftaran.json
+│   └── pembayaran.json
+```
+
+---
+
+## Penyimpanan Data
+
+Proyek ini tidak memakai database (MySQL dan sejenisnya). Data disimpan dalam file JSON.
+
+| Versi | Penyimpanan |
+|---|---|
+| Versi 1 (HTML/JS) | `localStorage` browser |
+| Versi PHP | File `.json` di folder `data/`, dibaca dan ditulis oleh PHP |
+
+Rencana pengamanan data pada versi PHP:
+- Password disimpan dengan `password_hash()`, bukan teks biasa
+- Login memakai `session` PHP
+- Penulisan file JSON memakai `flock()` agar data tidak rusak saat ada akses bersamaan
+- Folder `data/` dilindungi dari akses langsung lewat browser (misalnya dengan `.htaccess`)
+
+---
+
+## Cara Menjalankan
+
+### Versi 1 (HTML/JS)
+1. Clone repositori:
+   ```bash
+   git clone https://github.com/RayenDahh/project-rekamaya.git
+   cd project-rekamaya
+   ```
+2. Buka `index.html` di browser, atau gunakan ekstensi *Live Server* di VS Code.
+
+### Versi PHP
+1. Pasang PHP 8.0 atau lebih baru (atau XAMPP/Laragon).
+2. Jalankan server bawaan PHP dari folder proyek:
+   ```bash
+   php -S localhost:8000
+   ```
+3. Buka `http://localhost:8000` di browser.
+
+---
+
+## Akun Demo
+
+> Hanya untuk keperluan pengembangan dan pembelajaran. Akun ini akan dihapus dari kode saat autentikasi dipindahkan ke PHP.
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Owner | `owner` | `owner123` |
+
+Akun pelanggan dibuat sendiri melalui halaman **Registrasi**.
+
+---
+
+## Roadmap
+
+- [x] Antarmuka landing page, login, dan registrasi
+- [x] Dashboard admin dan owner
+- [x] Alur pendaftaran dan pembayaran
+- [x] Laporan, ekspor CSV, dan cetak
+- [ ] Migrasi login dan registrasi ke PHP (session dan `password_hash`)
+- [ ] Migrasi data paket ke JSON
+- [ ] Migrasi pendaftaran dan data pelanggan ke JSON
+- [ ] Migrasi pembayaran dan tagihan ke JSON
+- [ ] Migrasi dashboard admin dan owner ke PHP
+- [ ] Validasi input di sisi server
+
+---
+
+## Kontribusi
+
+1. Buat branch baru: `git checkout -b nama-fitur`
+2. Commit perubahan: `git commit -m "Tambah fitur ..."`
+3. Push ke branch: `git push origin nama-fitur`
+4. Buat Pull Request
+
+---
+
+## Pengembang
+
+Dikembangkan sebagai proyek pembelajaran pemrograman web.
+
+- Nama: *(isi nama kamu)*
+- GitHub: [RayenDahh](https://github.com/RayenDahh)
