@@ -76,12 +76,15 @@ Tambahan untuk versi PHP:
 │   ├── login.php
 │   ├── register.php
 │   ├── logout.php
-│   └── me.php
+│   ├── me.php
+│   └── paket.php       # GET: daftar paket, POST: tambah/ubah/hapus (khusus admin)
 ├── src/                # Kode PHP internal (tidak bisa dibuka dari browser)
 │   ├── storage.php     # Baca/tulis file JSON dengan flock()
-│   └── auth.php        # Session, helper login
+│   ├── auth.php        # Session, helper login
+│   └── paket.php       # Validasi data paket dan paket bawaan
 └── data/               # File JSON penyimpanan data (tidak ikut di-commit)
-    └── users.json      # Dibuat otomatis saat pertama kali login/registrasi
+    ├── users.json      # Dibuat otomatis saat pertama kali login/registrasi
+    └── paket.json      # Dibuat otomatis dari paket bawaan saat pertama kali dibuka
 ```
 
 ---
@@ -93,7 +96,7 @@ Proyek ini tidak memakai database (MySQL dan sejenisnya). Data disimpan dalam fi
 | Versi | Penyimpanan |
 |---|---|
 | Versi 1 (HTML/JS) | `localStorage` browser |
-| Versi PHP | File `.json` di folder `data/`, dibaca dan ditulis oleh PHP (sudah dipakai untuk akun pengguna) |
+| Versi PHP | File `.json` di folder `data/`, dibaca dan ditulis oleh PHP (sudah dipakai untuk akun pengguna dan paket) |
 
 Pengamanan data pada versi PHP:
 - Password disimpan dengan `password_hash()`, bukan teks biasa
@@ -145,7 +148,7 @@ Akun pelanggan dibuat sendiri melalui halaman **Registrasi**.
 - [x] Alur pendaftaran dan pembayaran
 - [x] Laporan, ekspor CSV, dan cetak
 - [x] Migrasi login dan registrasi ke PHP (session dan `password_hash`)
-- [ ] Migrasi data paket ke JSON
+- [x] Migrasi data paket ke JSON
 - [ ] Migrasi pendaftaran dan data pelanggan ke JSON
 - [ ] Migrasi pembayaran dan tagihan ke JSON
 - [ ] Migrasi dashboard admin dan owner ke PHP

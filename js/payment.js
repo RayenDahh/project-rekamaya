@@ -99,6 +99,10 @@ const Pay = (function () {
   //terbitkan tagihan untuk pendaftaran yang disetujui: tagihan pertama langsung, lalu tiap bulan (tgl 1)
   //periode yang sudah ada (termasuk yang dibatalkan) tidak dibuat lagi; hasilnya jumlah tagihan baru
   function terbitkanTagihanBulanan() {
+    //harga tagihan diambil dari paket; kalau paket belum dimuat dari server, jangan terbitkan
+    //(kalau tetap jalan, tagihan akan terbit dengan harga Rp 0 dan tidak bisa diperbaiki otomatis)
+    if (typeof paketSiap === 'function' && !paketSiap()) return 0;
+
     const data = semua();
     const pakets = paketList();
     const sekarang = ymSekarang();

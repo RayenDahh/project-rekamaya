@@ -23,7 +23,6 @@ function getUsers()     { return JSON.parse(localStorage.getItem('users'))      
 
 const esc = Pay.esc;   //escape HTML supaya input pelanggan tidak bisa menyisipkan script
 
-function savePaketData(d)     { localStorage.setItem('paket',        JSON.stringify(d)); }
 function savePelangganData(d) { localStorage.setItem('pelanggan',    JSON.stringify(d)); }
 function savePendaftarData(d) { localStorage.setItem('pendaftaran',  JSON.stringify(d)); }
 function saveUsersData(d)     { localStorage.setItem('users',        JSON.stringify(d)); }
@@ -405,7 +404,7 @@ function openPaketModal(id) {
 
 function editPaket(id) { openPaketModal(id); }
 
-function savePaket() {
+async function savePaket() {
   const nama   = document.getElementById('inpPaketNama').value.trim();
   const speed  = document.getElementById('inpPaketSpeed').value.trim();
   const harga  = document.getElementById('inpPaketHarga').value.trim();
@@ -416,26 +415,23 @@ function savePaket() {
 
   if (!nama || !speed || !harga) { showToast('Nama, kecepatan, dan harga wajib diisi.', 'error'); return; }
 
-  let data = getPaket();
-  //hanya satu paket yang boleh populer
-  if (populer) data = data.map(x => ({ ...x, populer: false }));
-  if (editId) {
-    const idx = data.findIndex(x => Number(x.id) === Number(editId));
-    if (idx > -1) data[idx] = { ...data[idx], nama, speed, harga, deskripsi, fitur, populer };
-    showToast('Paket diperbarui!', 'success');
-  } else {
-    data.push({ id: Date.now(), nama, speed, harga, deskripsi, fitur, populer });
-    showToast('Paket ditambahkan!', 'success');
-  }
-  savePaketData(data);
+  //disimpan ke server (data/paket.json); server yang membuat id dan menjaga hanya satu paket populer
+  const paket = { nama, speed, harga, deskripsi, fitur, populer };
+  if (editId) paket.id = Number(editId);
+
+  const hasil = await kirimPaket({ aksi: 'simpan', paket });
+  if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menyimpan paket.', 'error'); return; }
+
+  showToast(editId ? 'Paket diperbarui!' : 'Paket ditambahkan!', 'success');
   closeModal('modalPaket');
   renderAll();
 }
 
 function deletePaket(id) {
   openConfirm(
-    'Hapus Paket', 'Paket ini akan dihapus permanen.', 'Hapus', 'btn-delete', function () {
-    savePaketData(getPaket().filter(x => Number(x.id) !== Number(id)));
+    'Hapus Paket', 'Paket ini akan dihapus permanen.', 'Hapus', 'btn-delete', async function () {
+    const hasil = await kirimPaket({ aksi: 'hapus', id: Number(id) });
+    if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menghapus paket.', 'error'); return; }
     showToast('Paket dihapus.', 'error');
     renderAll();
   });
@@ -600,5 +596,9 @@ function renderAll() {
   renderUsers();
 }
 
-Pay.terbitkanTagihanBulanan();
-renderAll();
+//paket (harga) diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
+muatPaket().then(ok => {
+  if (!ok) alert('Data paket gagal dimuat. Pastikan server PHP berjalan, lalu muat ulang halaman.');
+  else Pay.terbitkanTagihanBulanan();
+  renderAll();
+});

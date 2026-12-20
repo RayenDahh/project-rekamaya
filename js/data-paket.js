@@ -1,34 +1,51 @@
-const DEFAULT_PAKET = [
-  {
-    id: 1, nama: 'Lite 10 Mbps', speed: '10 Mbps', harga: 'Rp 100.000', populer: true,
-    deskripsi: 'Untuk kebutuhan dasar',
-    fitur: ['Cocok untuk 1–5 perangkat', 'Browsing & media sosial lancar', 'IP Dinamis']
-  },
-  {
-    id: 2, nama: 'Home 15 Mbps', speed: '15 Mbps', harga: 'Rp 150.000', populer: false,
-    deskripsi: 'Untuk keluarga kecil',
-    fitur: ['Cocok untuk 1–10 perangkat', 'Streaming HD & video call lancar', 'IP Dinamis']
-  },
-  {
-    id: 3, nama: 'Stream 20 Mbps', speed: '20 Mbps', harga: 'Rp 200.000', populer: false,
-    deskripsi: 'Untuk kebutuhan premium',
-    fitur: ['Streaming 4K & gaming lancar', 'Cocok untuk 10–15 perangkat, WFH & online meeting', 'IP Dinamis']
-  },
-  {
-    id: 4, nama: 'Max 30 Mbps', speed: '30 Mbps', harga: 'Rp 280.000', populer: false,
-    deskripsi: 'Untuk kebutuhan intensif',
-    fitur: ['Streaming 4K, gaming & upload lebih maksimal', 'Cocok untuk 1–20 perangkat & aktivitas online tanpa hambatan', 'IP Dinamis']
-  },
-];
+//Data paket disimpan di server (data/paket.json) dan diambil lewat api/paket.php.
+//getPaket() tetap sinkron: ia membaca salinan di memori yang diisi oleh muatPaket().
+//Panggil muatPaket() dulu sebelum halaman memakai getPaket().
 
-//ambil paket dari localStorage, kalau kosong pakai paket bawaan
-function getPaket() {
-  const saved = JSON.parse(localStorage.getItem('paket'));
-  if (!saved) return DEFAULT_PAKET;
-  //data lama yang belum punya deskripsi dilengkapi dari paket bawaan
-  return saved.map(p => {
-    if (p.deskripsi !== undefined || p.fitur !== undefined) return p;
-    const d = DEFAULT_PAKET.find(x => x.nama === p.nama);
-    return d ? { ...p, deskripsi: d.deskripsi, fitur: d.fitur, populer: d.populer } : p;
-  });
+let PAKET_CACHE = [];
+let PAKET_SIAP  = false;     //true setelah data paket berhasil diambil dari server
+let paketPromise = null;
+
+function paketSiap() { return PAKET_SIAP; }
+function getPaket()  { return PAKET_CACHE; }
+
+function isiPaket(list) {
+  PAKET_CACHE = Array.isArray(list) ? list : [];
+  PAKET_SIAP  = true;
+}
+
+//ambil paket dari server; hasilnya true kalau berhasil, false kalau gagal
+function muatPaket() {
+  if (!paketPromise) {
+    paketPromise = fetch('api/paket.php', { credentials: 'same-origin' })
+      .then(res => res.json())
+      .then(data => {
+        if (!data.ok) throw new Error(data.pesan || 'Gagal memuat paket');
+        isiPaket(data.paket);
+        return true;
+      })
+      .catch(err => {
+        console.error('Gagal memuat paket:', err);
+        paketPromise = null;     //boleh dicoba lagi
+        return false;
+      });
+  }
+  return paketPromise;
+}
+
+//kirim perubahan paket (khusus admin): {aksi:'simpan', paket:{...}} atau {aksi:'hapus', id}
+async function kirimPaket(body) {
+  try {
+    const res = await fetch('api/paket.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.ok) isiPaket(data.paket);
+    return data;
+  } catch (err) {
+    return { ok: false, pesan: 'Tidak dapat terhubung ke server.' };
+  }
 }

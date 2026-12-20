@@ -444,7 +444,11 @@ function prosesCetak() {
   cetakLaporan(jenisCetak, pilihan);   //dipanggil langsung dari klik supaya pop-up tidak diblokir
 }
 
-Pay.terbitkanTagihanBulanan();
 isiFilterPeriode('bulanPendaftar', 'tahunPendaftar');
 isiFilterPeriode('bulanBayar', 'tahunBayar');
-renderAll();
+//paket (harga) diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
+muatPaket().then(ok => {
+  if (!ok) alert('Data paket gagal dimuat. Pastikan server PHP berjalan, lalu muat ulang halaman.');
+  else Pay.terbitkanTagihanBulanan();
+  renderAll();
+});

@@ -1,8 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
 
-  renderPaketSection();
-  renderPaketDropdown();
-
   //form pendaftaran hanya untuk pelanggan yang sudah login; arahkan ke login sejak awal
   if (document.getElementById('paketSelect') && document.getElementById('nama') &&
       localStorage.getItem('role') !== 'user') {
@@ -10,6 +7,18 @@ document.addEventListener('DOMContentLoaded', function () {
     location.href = 'login.html?next=' + encodeURIComponent('daftar.html' + location.search);
     return;
   }
+
+  //paket diambil dari server; kartu dan dropdown dirender setelah datanya datang
+  muatPaket().then(ok => {
+    if (!ok) {
+      const grid = document.getElementById('pkgGrid');
+      if (grid) grid.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">Data paket gagal dimuat. Pastikan server berjalan, lalu muat ulang halaman.</p>';
+      return;
+    }
+    renderPaketSection();
+    renderPaketDropdown();
+    document.querySelectorAll('.pkg-card').forEach(animasiMasuk);
+  });
 
   const hamburger  = document.querySelector('.nav-hamburger');
   const mobileNav  = document.querySelector('.mobile-nav');
@@ -117,14 +126,16 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }, { threshold: 0.1 });
 
-  animateEls.forEach(el => {
+  //efek muncul saat di-scroll; dipakai juga untuk kartu paket yang dirender setelah data datang
+  const animasiMasuk = el => {
     el.style.opacity   = '0';
     el.style.transform = el.classList.contains('popular')
       ? 'scale(1.03) translateY(20px)'
       : 'translateY(20px)';
     el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
     observer.observe(el);
-  });
+  };
+  animateEls.forEach(animasiMasuk);
 
   const waNumber = '6281336399993';
   document.querySelectorAll('.btn-wa').forEach(button => {
@@ -466,10 +477,13 @@ function renderPaketDropdown() {
 //jumlah tagihan belum dibayar, tampil di dropdown profil
 function loadTagihanCount(username) {
   if (typeof Pay === 'undefined') return;
-  Pay.terbitkanTagihanBulanan();
-  const n = Pay.ambilTerbaru().filter(p =>
-    p.username === username &&
-    (p.status === Pay.STATUS.BELUM || p.status === Pay.STATUS.TERLAMBAT)).length;
-  const el = document.getElementById('pdTagihanCount');
-  if (el) { el.textContent = n; el.style.display = n ? 'inline-block' : 'none'; }
+  //tagihan memakai harga paket, jadi tunggu paket dari server dulu
+  muatPaket().then(ok => {
+    if (ok) Pay.terbitkanTagihanBulanan();
+    const n = Pay.ambilTerbaru().filter(p =>
+      p.username === username &&
+      (p.status === Pay.STATUS.BELUM || p.status === Pay.STATUS.TERLAMBAT)).length;
+    const el = document.getElementById('pdTagihanCount');
+    if (el) { el.textContent = n; el.style.display = n ? 'inline-block' : 'none'; }
+  });
 }

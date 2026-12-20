@@ -220,6 +220,10 @@ function bayarSekarang() {
   renderTagihan();
 }
 
-Pay.terbitkanTagihanBulanan();
 renderMetode();
-renderTagihan();
+//paket (harga) diambil dari server dulu, baru tagihan diterbitkan dan ditampilkan
+muatPaket().then(ok => {
+  if (!ok) alert('Data paket gagal dimuat. Pastikan server PHP berjalan, lalu muat ulang halaman.');
+  else Pay.terbitkanTagihanBulanan();
+  renderTagihan();
+});
