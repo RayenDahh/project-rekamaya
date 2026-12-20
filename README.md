@@ -68,16 +68,20 @@ Rekamaya/
     └── logo-rekamaya.png
 ```
 
-Struktur tambahan yang direncanakan untuk versi PHP:
+Tambahan untuk versi PHP:
 
 ```
-├── api/ atau php/      # Endpoint dan logika PHP
-├── data/               # File JSON penyimpanan data
-│   ├── users.json
-│   ├── paket.json
-│   ├── pelanggan.json
-│   ├── pendaftaran.json
-│   └── pembayaran.json
+├── router.php          # Pengaman untuk server bawaan PHP (blokir data/ dan src/)
+├── api/                # Endpoint yang dipanggil JavaScript (balasan JSON)
+│   ├── login.php
+│   ├── register.php
+│   ├── logout.php
+│   └── me.php
+├── src/                # Kode PHP internal (tidak bisa dibuka dari browser)
+│   ├── storage.php     # Baca/tulis file JSON dengan flock()
+│   └── auth.php        # Session, helper login
+└── data/               # File JSON penyimpanan data (tidak ikut di-commit)
+    └── users.json      # Dibuat otomatis saat pertama kali login/registrasi
 ```
 
 ---
@@ -89,13 +93,13 @@ Proyek ini tidak memakai database (MySQL dan sejenisnya). Data disimpan dalam fi
 | Versi | Penyimpanan |
 |---|---|
 | Versi 1 (HTML/JS) | `localStorage` browser |
-| Versi PHP | File `.json` di folder `data/`, dibaca dan ditulis oleh PHP |
+| Versi PHP | File `.json` di folder `data/`, dibaca dan ditulis oleh PHP (sudah dipakai untuk akun pengguna) |
 
-Rencana pengamanan data pada versi PHP:
+Pengamanan data pada versi PHP:
 - Password disimpan dengan `password_hash()`, bukan teks biasa
 - Login memakai `session` PHP
 - Penulisan file JSON memakai `flock()` agar data tidak rusak saat ada akses bersamaan
-- Folder `data/` dilindungi dari akses langsung lewat browser (misalnya dengan `.htaccess`)
+- Folder `data/` dilindungi dari akses langsung lewat browser (`router.php` untuk server bawaan PHP, `.htaccess` untuk Apache)
 
 ---
 
@@ -110,18 +114,20 @@ Rencana pengamanan data pada versi PHP:
 2. Buka `index.html` di browser, atau gunakan ekstensi *Live Server* di VS Code.
 
 ### Versi PHP
-1. Pasang PHP 8.0 atau lebih baru (atau XAMPP/Laragon).
+1. Pasang PHP 8.0 atau lebih baru (XAMPP/Laragon di laptop, atau `pkg install php` di Termux).
 2. Jalankan server bawaan PHP dari folder proyek:
    ```bash
-   php -S localhost:8000
+   php -S localhost:8000 router.php
    ```
 3. Buka `http://localhost:8000` di browser.
+
+> Gunakan perintah di atas, bukan Live Server. Halaman login dan registrasi sekarang memanggil `api/*.php`, jadi harus dilayani oleh PHP. `router.php` memblokir akses langsung ke folder `data/` dan `src/`.
 
 ---
 
 ## Akun Demo
 
-> Hanya untuk keperluan pengembangan dan pembelajaran. Akun ini akan dihapus dari kode saat autentikasi dipindahkan ke PHP.
+> Hanya untuk keperluan pengembangan dan pembelajaran. Akun ini dibuat otomatis di `data/users.json` (password disimpan sebagai hash) saat pertama kali ada yang login atau registrasi. Ganti password-nya sebelum dipakai sungguhan.
 
 | Role | Username | Password |
 |---|---|---|
@@ -138,7 +144,7 @@ Akun pelanggan dibuat sendiri melalui halaman **Registrasi**.
 - [x] Dashboard admin dan owner
 - [x] Alur pendaftaran dan pembayaran
 - [x] Laporan, ekspor CSV, dan cetak
-- [ ] Migrasi login dan registrasi ke PHP (session dan `password_hash`)
+- [x] Migrasi login dan registrasi ke PHP (session dan `password_hash`)
 - [ ] Migrasi data paket ke JSON
 - [ ] Migrasi pendaftaran dan data pelanggan ke JSON
 - [ ] Migrasi pembayaran dan tagihan ke JSON

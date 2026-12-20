@@ -154,8 +154,9 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
-//login: admin & owner ditulis langsung di kode (tanpa database), user biasa dicek dari localStorage
-function login() {
+//login dicek ke server (api/login.php). Sesi disimpan di session PHP.
+//localStorage (role & username) sementara masih diisi karena halaman lain belum dipindah ke PHP.
+async function login() {
   const username = document.getElementById('username')?.value.trim();
   const password = document.getElementById('password')?.value.trim();
 
@@ -164,39 +165,35 @@ function login() {
     return;
   }
 
-  if (username === 'admin' && password === 'admin123') {
-    localStorage.setItem('role', 'admin');
-    localStorage.setItem('username', 'admin');
-    localStorage.setItem('currentUser', JSON.stringify({ username: 'admin', role: 'admin' }));
-    location.href = 'admin.html';
-    return;
-  }
+  try {
+    const res = await fetch('api/login.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        username,
+        password,
+        next: new URLSearchParams(location.search).get('next')
+      })
+    });
+    const data = await res.json();
 
-  if (username === 'owner' && password === 'owner123') {
-    localStorage.setItem('role', 'owner');
-    localStorage.setItem('username', 'owner');
-    localStorage.setItem('currentUser', JSON.stringify({ username: 'owner', role: 'owner' }));
-    location.href = 'owner.html';
-    return;
-  }
+    if (!data.ok) {
+      alert(data.pesan || 'Username atau password salah!');
+      return;
+    }
 
-  const users = JSON.parse(localStorage.getItem('users')) || [];
-  const user  = users.find(u => u.username === username && u.password === password);
-
-  if (user) {
-    localStorage.setItem('role', 'user');
-    localStorage.setItem('username', user.username);
-    localStorage.setItem('currentUser', JSON.stringify(user));
-    //kembali ke halaman asal (?next=) kalau ada
-    const next = new URLSearchParams(location.search).get('next');
-    location.href = (next && /^[a-z0-9_-]+\.html(\?[a-z0-9_%.=&+-]*)?$/i.test(next)) ? next : 'index.html';
-  } else {
-    alert('Username atau password salah!');
+    localStorage.setItem('role', data.role);
+    localStorage.setItem('username', data.username);
+    localStorage.setItem('currentUser', JSON.stringify({ username: data.username, role: data.role }));
+    location.href = data.redirect;
+  } catch (err) {
+    alert('Tidak dapat terhubung ke server. Pastikan server PHP sudah berjalan.');
   }
 }
 
-//simpan akun baru ke localStorage; username admin/owner atau yang sudah ada ditolak
-function registerUser() {
+//registrasi dikirim ke server (api/register.php); password disimpan dalam bentuk hash
+async function registerUser() {
   const username = document.getElementById('username')?.value.trim();
   const password = document.getElementById('password')?.value.trim();
   const confirmPassword = document.getElementById('confirmPassword')?.value.trim();
@@ -211,29 +208,38 @@ function registerUser() {
     return;
   }
 
-  if (username === 'admin' || username === 'owner') {
-    alert('Username tersebut tidak diperbolehkan!');
-    return;
+  try {
+    const res = await fetch('api/register.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ username, password, confirmPassword })
+    });
+    const data = await res.json();
+
+    if (!data.ok) {
+      alert(data.pesan || 'Registrasi gagal!');
+      return;
+    }
+
+    alert(data.pesan);
+    window.location.href = 'login.html';
+  } catch (err) {
+    alert('Tidak dapat terhubung ke server. Pastikan server PHP sudah berjalan.');
   }
-
-  let users = JSON.parse(localStorage.getItem('users')) || [];
-
-  if (users.find(u => u.username === username)) {
-    alert('Username sudah digunakan!');
-    return;
-  }
-
-  users.push({ username, password, role: 'user' });
-  localStorage.setItem('users', JSON.stringify(users));
-  alert('Registrasi berhasil! Silakan login.');
-  window.location.href = 'login.html';
 }
 
 function logout() {
   localStorage.removeItem('role');
   localStorage.removeItem('username');
   localStorage.removeItem('currentUser');
-  location.href = 'login.html';
+  //hapus session di server, lalu pindah ke halaman login
+  fetch('api/logout.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: '{}'
+  }).catch(() => {}).finally(() => { location.href = 'login.html'; });
 }
 
 //kirim pendaftaran paket, statusnya "Menunggu Approval" sampai disetujui admin

@@ -1,0 +1,7 @@
+# Data JSON berisi akun dan data pelanggan, jangan ikut di-commit
+data/*.json
+
+# File sistem / editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -13,7 +13,13 @@ function logout() {
   localStorage.removeItem('role');
   localStorage.removeItem('username');
   localStorage.removeItem('currentUser');
-  location.href = 'login.html';
+  //hapus session di server, lalu pindah ke halaman login
+  fetch('api/logout.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: '{}'
+  }).catch(() => {}).finally(() => { location.href = 'login.html'; });
 }
 
 document.querySelectorAll('.menu li[data-target]').forEach(li => {
