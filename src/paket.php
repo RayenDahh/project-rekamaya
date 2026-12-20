@@ -2,6 +2,7 @@
 // Data paket internet (data/paket.json).
 
 require_once __DIR__ . '/storage.php';
+require_once __DIR__ . '/util.php';
 
 // Paket awal, dipakai hanya saat paket.json belum ada.
 function paketBawaan(): array
@@ -29,12 +30,6 @@ function bacaPaket(): array
         ubahData('paket', fn(array $p) => $p ?: paketBawaan());
     }
     return array_values(bacaData('paket'));
-}
-
-function panjang(string $s): int
-{
-    // hitung karakter (bukan byte) tanpa butuh ekstensi mbstring
-    return preg_match_all('/./us', $s) ?: 0;
 }
 
 // Validasi dan rapikan data paket dari klien. Lempar DomainException kalau tidak valid.

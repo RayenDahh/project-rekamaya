@@ -38,11 +38,20 @@ function switchSection(id) {
   renderAll();
 }
 
-const DEFAULT_PELANGGAN_OWNER = [
-  { id: 1001, status: 'Aktif' }, { id: 1002, status: 'Aktif' }, { id: 1003, status: 'Aktif' },
-];  //sama dengan data contoh di admin.js
+//data pelanggan dari server (hanya dipakai untuk menghitung pelanggan aktif)
+let PELANGGAN_OWNER = [];
 function dataPendaftar() { return Pay.pendaftarList(); }
-function dataPelanggan() { return JSON.parse(localStorage.getItem('pelanggan')) || DEFAULT_PELANGGAN_OWNER; }
+function dataPelanggan() { return PELANGGAN_OWNER; }
+
+async function muatDataOwner() {
+  const [paketOk, pendaftaranOk, pel] = await Promise.all([
+    muatPaket(),
+    Pay.muatPendaftaran(),
+    fetch('api/pelanggan.php', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ ok: false })),
+  ]);
+  if (pel.ok) PELANGGAN_OWNER = pel.pelanggan;
+  return paketOk && pendaftaranOk && pel.ok;
+}
 function dataBayar() { return Pay.ambilTerbaru(); }
 
 const esc = Pay.esc;
@@ -446,9 +455,9 @@ function prosesCetak() {
 
 isiFilterPeriode('bulanPendaftar', 'tahunPendaftar');
 isiFilterPeriode('bulanBayar', 'tahunBayar');
-//paket (harga) diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
-muatPaket().then(ok => {
-  if (!ok) alert('Data paket gagal dimuat. Pastikan server PHP berjalan, lalu muat ulang halaman.');
+//semua data diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
+muatDataOwner().then(ok => {
+  if (!ok) alert('Sebagian data gagal dimuat. Pastikan server PHP berjalan dan Anda login sebagai owner, lalu muat ulang halaman.');
   else Pay.terbitkanTagihanBulanan();
   renderAll();
 });

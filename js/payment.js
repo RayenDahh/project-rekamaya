@@ -22,7 +22,57 @@ const Pay = (function () {
   function semua()       { return JSON.parse(localStorage.getItem('pembayaran')) || []; }
   function simpan(data)  { localStorage.setItem('pembayaran', JSON.stringify(data)); }
   function paketList()   { return getPaket(); }
-  function pendaftarList() { return JSON.parse(localStorage.getItem('pendaftaran')) || []; }
+
+  //Data pendaftaran disimpan di server (data/pendaftaran.json).
+  //pendaftarList() tetap sinkron: ia membaca salinan di memori yang diisi oleh muatPendaftaran().
+  //Admin/owner menerima semua pendaftaran, pelanggan hanya miliknya sendiri.
+  let pendaftaranCache = [];
+  let pendaftaranSiap  = false;
+  let pendaftaranPromise = null;
+
+  function pendaftarList() { return pendaftaranCache; }
+
+  function isiPendaftaran(list) {
+    pendaftaranCache = Array.isArray(list) ? list : [];
+    pendaftaranSiap  = true;
+  }
+
+  //ambil dari server; hasilnya true kalau berhasil, false kalau gagal (mis. belum login)
+  function muatPendaftaran() {
+    if (!pendaftaranPromise) {
+      pendaftaranPromise = fetch('api/pendaftaran.php', { credentials: 'same-origin' })
+        .then(res => res.json())
+        .then(data => {
+          if (!data.ok) throw new Error(data.pesan || 'Gagal memuat pendaftaran');
+          isiPendaftaran(data.pendaftaran);
+          return true;
+        })
+        .catch(err => {
+          console.error('Gagal memuat pendaftaran:', err);
+          pendaftaranPromise = null;
+          return false;
+        });
+    }
+    return pendaftaranPromise;
+  }
+
+  //kirim aksi pendaftaran ke server: kirim / setujui / tolak / hapus
+  async function aksiPendaftaran(body) {
+    try {
+      const res = await fetch('api/pendaftaran.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      data.status = res.status;
+      if (data.ok && data.pendaftaran) isiPendaftaran(data.pendaftaran);
+      return data;
+    } catch (err) {
+      return { ok: false, status: 0, pesan: 'Tidak dapat terhubung ke server.' };
+    }
+  }
 
   function parseHarga(str) {
     return Number(String(str || '').replace(/[^\d]/g, '')) || 0;
@@ -102,6 +152,7 @@ const Pay = (function () {
     //harga tagihan diambil dari paket; kalau paket belum dimuat dari server, jangan terbitkan
     //(kalau tetap jalan, tagihan akan terbit dengan harga Rp 0 dan tidak bisa diperbaiki otomatis)
     if (typeof paketSiap === 'function' && !paketSiap()) return 0;
+    if (!pendaftaranSiap) return 0;
 
     const data = semua();
     const pakets = paketList();
@@ -221,6 +272,6 @@ const Pay = (function () {
     semua, ambilTerbaru, terbitkanTagihanBulanan,
     ajukan, lunas, tolak, batalkan,
     parseHarga, rupiah, tglIndo, namaPeriode, ymSekarang, sisaWaktu, badge, esc, hariIni,
-    pendaftarList,
+    pendaftarList, muatPendaftaran, aksiPendaftaran,
   };
 })();

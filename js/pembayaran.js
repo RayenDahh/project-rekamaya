@@ -221,9 +221,10 @@ function bayarSekarang() {
 }
 
 renderMetode();
-//paket (harga) diambil dari server dulu, baru tagihan diterbitkan dan ditampilkan
-muatPaket().then(ok => {
-  if (!ok) alert('Data paket gagal dimuat. Pastikan server PHP berjalan, lalu muat ulang halaman.');
+//paket dan pendaftaran diambil dari server dulu, baru tagihan diterbitkan dan ditampilkan
+Promise.all([muatPaket(), Pay.muatPendaftaran()]).then(([paketOk, pendaftaranOk]) => {
+  const ok = paketOk && pendaftaranOk;
+  if (!ok) alert('Data gagal dimuat. Pastikan server PHP berjalan dan Anda sudah login, lalu muat ulang halaman.');
   else Pay.terbitkanTagihanBulanan();
   renderTagihan();
 });

@@ -93,3 +93,17 @@ function tujuanSetelahLogin(string $role, ?string $next): string
     }
     return 'index.html';
 }
+
+// Pastikan yang mengakses sudah login dan punya salah satu role yang diizinkan.
+// Kalau tidak, kirim 401/403 dan hentikan skrip. Mengembalikan data user dari session.
+function wajibRole(string ...$role): array
+{
+    $user = userSekarang();
+    if (!$user) {
+        balasJson(['ok' => false, 'pesan' => 'Silakan login terlebih dahulu.'], 401);
+    }
+    if (!in_array($user['role'], $role, true)) {
+        balasJson(['ok' => false, 'pesan' => 'Akses ditolak.'], 403);
+    }
+    return $user;
+}

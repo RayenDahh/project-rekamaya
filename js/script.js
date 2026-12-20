@@ -254,7 +254,7 @@ function logout() {
 }
 
 //kirim pendaftaran paket, statusnya "Menunggu Approval" sampai disetujui admin
-function daftar() {
+async function daftar() {
   const nama    = document.getElementById('nama')?.value.trim();
   const alamat  = document.getElementById('alamat')?.value.trim();
   const telepon = document.getElementById('telepon')?.value.trim();
@@ -272,29 +272,38 @@ function daftar() {
     return;
   }
 
-  let pendaftaran = JSON.parse(localStorage.getItem('pendaftaran')) || [];
+  //dikirim ke server (api/pendaftaran.php); server yang mengecek login, paket, dan pendaftaran ganda
+  try {
+    const res = await fetch('api/pendaftaran.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ aksi: 'kirim', nama, alamat, telepon, paket })
+    });
+    const data = await res.json();
 
-  //satu akun hanya boleh punya satu pendaftaran yang masih menunggu (cegah klik ganda / data dobel)
-  if (pendaftaran.some(x => x.username === currentUser.username && x.status === 'Menunggu Approval')) {
-    alert('Pendaftaran Anda sebelumnya masih menunggu persetujuan admin.');
+    if (res.status === 401 || res.status === 403) {
+      //sesi di server sudah habis walau localStorage masih terisi
+      ['role', 'username', 'currentUser'].forEach(k => localStorage.removeItem(k));
+      alert('Sesi login Anda sudah berakhir. Silakan login kembali.');
+      window.location.href = 'login.html?next=' + encodeURIComponent('daftar.html' + location.search);
+      return;
+    }
+    if (res.status === 409) {
+      alert(data.pesan);
+      window.location.href = 'index.html';
+      return;
+    }
+    if (!data.ok) {
+      alert(data.pesan || 'Pendaftaran gagal dikirim.');
+      return;
+    }
+
+    alert(data.pesan);
     window.location.href = 'index.html';
-    return;
+  } catch (err) {
+    alert('Tidak dapat terhubung ke server. Pastikan server PHP sudah berjalan.');
   }
-
-  pendaftaran.push({
-    id:       Date.now(),          //dipakai juga sebagai tanggal daftar
-    username: currentUser.username,
-    nama:     nama,
-    alamat:   alamat,
-    telepon:  telepon.replace(/^0/, '62'),
-    paket:    paket,
-    status:   'Menunggu Approval',
-    tanggal:  new Date().toLocaleString('id-ID'),
-  });
-
-  localStorage.setItem('pendaftaran', JSON.stringify(pendaftaran));
-  alert('Pendaftaran berhasil dikirim! Silakan tunggu persetujuan admin.');
-  window.location.href = 'index.html';
 }
 
 (function initProfileDropdown() {
@@ -358,8 +367,11 @@ function setTextSafe(id, text) {
 
 //isi kotak status pendaftaran di dropdown profil
 function loadPaketStatus(username) {
-  const semua = JSON.parse(localStorage.getItem('pendaftaran')) || [];
+  if (typeof Pay === 'undefined') return;
+  Pay.muatPendaftaran().then(() => tampilkanStatusPaket(username, Pay.pendaftarList()));
+}
 
+function tampilkanStatusPaket(username, semua) {
   const milikku = semua
     .filter(x => x.username === username)
     .sort((a, b) => Number(b.id) - Number(a.id));
@@ -478,8 +490,8 @@ function renderPaketDropdown() {
 function loadTagihanCount(username) {
   if (typeof Pay === 'undefined') return;
   //tagihan memakai harga paket, jadi tunggu paket dari server dulu
-  muatPaket().then(ok => {
-    if (ok) Pay.terbitkanTagihanBulanan();
+  Promise.all([muatPaket(), Pay.muatPendaftaran()]).then(([paketOk, pendaftaranOk]) => {
+    if (paketOk && pendaftaranOk) Pay.terbitkanTagihanBulanan();
     const n = Pay.ambilTerbaru().filter(p =>
       p.username === username &&
       (p.status === Pay.STATUS.BELUM || p.status === Pay.STATUS.TERLAMBAT)).length;

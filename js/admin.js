@@ -10,22 +10,40 @@
   document.getElementById('adminBadge').textContent = name;
 })();
 
-const DEFAULT_PELANGGAN = [
-  { id: 1001, nama: 'Nikolas', alamat: 'Sindangagung', wa: '6281234567890', paket: 'Home 15 Mbps',   status: 'Aktif' },
-  { id: 1002, nama: 'Budi',    alamat: 'Taraju',       wa: '6281234567891', paket: 'Lite 10 Mbps',   status: 'Aktif' },
-  { id: 1003, nama: 'Aldi',    alamat: 'Kertayasa',    wa: '6281234567892', paket: 'Stream 20 Mbps', status: 'Aktif' },
-];
+//Data pelanggan, pendaftaran, dan user ada di server. Di sini disimpan salinannya di memori;
+//muatDataAdmin() mengisinya sebelum halaman dirender.
+let PELANGGAN = [];
+let USERS = [];
 
-//baca & simpan data di localStorage
-function getPelanggan() { return JSON.parse(localStorage.getItem('pelanggan'))    || DEFAULT_PELANGGAN; }
-function getPendaftar() { return JSON.parse(localStorage.getItem('pendaftaran'))  || []; }
-function getUsers()     { return JSON.parse(localStorage.getItem('users'))        || []; }
+function getPelanggan() { return PELANGGAN; }
+function getPendaftar() { return Pay.pendaftarList(); }
+function getUsers()     { return USERS; }
 
 const esc = Pay.esc;   //escape HTML supaya input pelanggan tidak bisa menyisipkan script
 
-function savePelangganData(d) { localStorage.setItem('pelanggan',    JSON.stringify(d)); }
-function savePendaftarData(d) { localStorage.setItem('pendaftaran',  JSON.stringify(d)); }
-function saveUsersData(d)     { localStorage.setItem('users',        JSON.stringify(d)); }
+//panggil API; tanpa body = GET, dengan body = POST JSON. Selalu mengembalikan objek {ok, ...}
+async function panggilApi(url, body) {
+  try {
+    const opsi = { credentials: 'same-origin' };
+    if (body) {
+      opsi.method  = 'POST';
+      opsi.headers = { 'Content-Type': 'application/json' };
+      opsi.body    = JSON.stringify(body);
+    }
+    return await (await fetch(url, opsi)).json();
+  } catch (err) {
+    return { ok: false, pesan: 'Tidak dapat terhubung ke server.' };
+  }
+}
+
+async function muatDataAdmin() {
+  const [paketOk, pendaftaranOk, pel, usr] = await Promise.all([
+    muatPaket(), Pay.muatPendaftaran(), panggilApi('api/pelanggan.php'), panggilApi('api/users.php'),
+  ]);
+  if (pel.ok) PELANGGAN = pel.pelanggan;
+  if (usr.ok) USERS = usr.users;
+  return paketOk && pendaftaranOk && pel.ok && usr.ok;
+}
 
 document.querySelectorAll('.menu li[data-target]').forEach(li => {
   li.addEventListener('click', function (e) {
@@ -187,44 +205,16 @@ function renderPendaftaran() {
   ).join('');
 }
 
-//setujui pendaftaran: masuk ke data pelanggan dan tagihan pertama terbit
+//setujui pendaftaran: server memasukkannya ke data pelanggan, lalu tagihan pertama terbit
 function approveItem(id) {
   openConfirm(
     'Setujui Pendaftaran',
     'Pendaftaran ini akan disetujui, ditambahkan ke Data Pelanggan, dan notifikasi WhatsApp akan dibuka.',
     'Setujui', 'btn-approve',
-    function () {
-      let data = getPendaftar();
-      const idx = data.findIndex(x => Number(x.id) === Number(id));
-      if (idx < 0) { showToast('Data tidak ditemukan.', 'error'); return; }
-      data[idx].status = 'Disetujui';
-      savePendaftarData(data);
-
-      const r = data[idx];
-      let pelanggan = getPelanggan();
-      const existing = r.username ? pelanggan.findIndex(p => p.username === r.username) : -1;
-
-      if (existing > -1) {
-        pelanggan[existing] = {
-          ...pelanggan[existing],
-          nama: r.nama,
-          alamat: r.alamat,
-          wa: r.telepon,
-          paket: r.paket,
-          status: 'Aktif',
-        };
-      } else {
-        pelanggan.push({
-          id: Date.now(),
-          username: r.username,
-          nama: r.nama,
-          alamat: r.alamat,
-          wa: r.telepon,
-          paket: r.paket,
-          status: 'Aktif',
-        });
-      }
-      savePelangganData(pelanggan);
+    async function () {
+      const hasil = await Pay.aksiPendaftaran({ aksi: 'setujui', id: Number(id) });
+      if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menyetujui pendaftaran.', 'error'); return; }
+      if (hasil.pelanggan) PELANGGAN = hasil.pelanggan;
       Pay.terbitkanTagihanBulanan();
 
       showToast('Pendaftaran disetujui & tagihan pertama diterbitkan!', 'success');
@@ -239,12 +229,9 @@ function rejectItem(id) {
     'Tolak Pendaftaran',
     'Pendaftaran ini akan ditolak.',
     'Tolak', 'btn-reject',
-    function () {
-      let data = getPendaftar();
-      const idx = data.findIndex(x => Number(x.id) === Number(id));
-      if (idx < 0) { showToast('Data tidak ditemukan.', 'error'); return; }
-      data[idx].status = 'Ditolak';
-      savePendaftarData(data);
+    async function () {
+      const hasil = await Pay.aksiPendaftaran({ aksi: 'tolak', id: Number(id) });
+      if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menolak pendaftaran.', 'error'); return; }
       showToast('Pendaftaran ditolak.', 'error');
       renderAll();
     }
@@ -263,8 +250,9 @@ function waNotif(id) {
 
 function hapusPendaftaran(id) {
   openConfirm(
-    'Hapus Data', 'Data pendaftaran ini akan dihapus permanen.', 'Hapus', 'btn-delete', function () {
-    savePendaftarData(getPendaftar().filter(x => Number(x.id) !== Number(id)));
+    'Hapus Data', 'Data pendaftaran ini akan dihapus permanen.', 'Hapus', 'btn-delete', async function () {
+    const hasil = await Pay.aksiPendaftaran({ aksi: 'hapus', id: Number(id) });
+    if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menghapus data.', 'error'); return; }
     showToast('Data dihapus.', 'error');
     renderAll();
   });
@@ -328,7 +316,7 @@ function openPelangganModal(id) {
 
 function editPelanggan(id) { openPelangganModal(id); }
 
-function savePelanggan() {
+async function savePelanggan() {
   const nama   = document.getElementById('inpNama').value.trim();
   const alamat = document.getElementById('inpAlamat').value.trim();
   const wa     = document.getElementById('inpWA').value.trim();
@@ -338,24 +326,24 @@ function savePelanggan() {
 
   if (!nama || !alamat || !paket) { showToast('Nama, Alamat, dan Paket wajib diisi.', 'error'); return; }
 
-  let data = getPelanggan();
-  if (editId) {
-    const idx = data.findIndex(x => Number(x.id) === Number(editId));
-    if (idx > -1) data[idx] = { ...data[idx], nama, alamat, wa, paket, status };
-    showToast('Data pelanggan diperbarui!', 'success');
-  } else {
-    data.push({ id: Date.now(), nama, alamat, wa, paket, status });
-    showToast('Pelanggan berhasil ditambahkan!', 'success');
-  }
-  savePelangganData(data);
+  const pelanggan = { nama, alamat, wa, paket, status };
+  if (editId) pelanggan.id = Number(editId);
+
+  const hasil = await panggilApi('api/pelanggan.php', { aksi: 'simpan', pelanggan });
+  if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menyimpan pelanggan.', 'error'); return; }
+
+  PELANGGAN = hasil.pelanggan;
+  showToast(editId ? 'Data pelanggan diperbarui!' : 'Pelanggan berhasil ditambahkan!', 'success');
   closeModal('modalPelanggan');
   renderAll();
 }
 
 function deletePelanggan(id) {
   openConfirm(
-    'Hapus Pelanggan', 'Data pelanggan ini akan dihapus permanen.', 'Hapus', 'btn-delete', function () {
-    savePelangganData(getPelanggan().filter(x => Number(x.id) !== Number(id)));
+    'Hapus Pelanggan', 'Data pelanggan ini akan dihapus permanen.', 'Hapus', 'btn-delete', async function () {
+    const hasil = await panggilApi('api/pelanggan.php', { aksi: 'hapus', id: Number(id) });
+    if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menghapus pelanggan.', 'error'); return; }
+    PELANGGAN = hasil.pelanggan;
     showToast('Pelanggan dihapus.', 'error');
     renderAll();
   });
@@ -453,7 +441,9 @@ function renderUsers() {
       <td><strong>${esc(u.username)}</strong></td>
       <td><span class="badge badge-${u.role === 'admin' ? 'approved' : 'active'}">${esc(u.role || 'user')}</span></td>
       <td>
-        <button class="btn btn-delete" data-u="${esc(u.username)}" onclick="deleteUser(this.dataset.u)"><i class="fi fi-rr-trash"></i> Hapus</button>
+        ${u.role === 'user'
+          ? `<button class="btn btn-delete" data-u="${esc(u.username)}" onclick="deleteUser(this.dataset.u)"><i class="fi fi-rr-trash"></i> Hapus</button>`
+          : '-'}
       </td>
     </tr>`
   ).join('');
@@ -461,8 +451,10 @@ function renderUsers() {
 
 function deleteUser(username) {
   openConfirm(
-    'Hapus User', `Akun "${username}" akan dihapus permanen.`, 'Hapus', 'btn-delete', function () {
-    saveUsersData(getUsers().filter(u => u.username !== username));
+    'Hapus User', `Akun "${username}" akan dihapus permanen.`, 'Hapus', 'btn-delete', async function () {
+    const hasil = await panggilApi('api/users.php', { aksi: 'hapus', username });
+    if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menghapus user.', 'error'); return; }
+    USERS = hasil.users;
     showToast('User dihapus.', 'error');
     renderAll();
   });
@@ -596,9 +588,9 @@ function renderAll() {
   renderUsers();
 }
 
-//paket (harga) diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
-muatPaket().then(ok => {
-  if (!ok) alert('Data paket gagal dimuat. Pastikan server PHP berjalan, lalu muat ulang halaman.');
+//semua data diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
+muatDataAdmin().then(ok => {
+  if (!ok) alert('Sebagian data gagal dimuat. Pastikan server PHP berjalan dan Anda login sebagai admin, lalu muat ulang halaman.');
   else Pay.terbitkanTagihanBulanan();
   renderAll();
 });
