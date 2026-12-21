@@ -1,0 +1,110 @@
+<?php
+// GET  : daftar tagihan (pelanggan: miliknya; admin/owner: semua). Tagihan bulanan diterbitkan
+//        dan status terlambat diperbarui oleh server setiap kali dibuka.
+// POST : {"aksi":"ajukan","id":"PAY-0001","metode":"DANA","referensi":".."}   -> pelanggan
+//        {"aksi":"lunas","id":..} / {"aksi":"tolak","id":..,"alasan":..} /
+//        {"aksi":"batalkan","id":..} / {"aksi":"terbit"}                       -> admin
+require_once __DIR__ . '/../src/auth.php';
+require_once __DIR__ . '/../src/pembayaran.php';
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+    $user = wajibRole('admin', 'owner', 'user');
+    jalankanSinkron();
+    balasJson(['ok' => true, 'pembayaran' => pembayaranUntuk($user)]);
+}
+
+$body = terimaPostJson();
+$aksi = (string) ($body['aksi'] ?? '');
+$id   = (string) ($body['id'] ?? '');
+
+// cari tagihan di dalam $data (sudah terkunci) dan kembalikan referensinya
+function &cariTagihan(array &$data, string $id): array
+{
+    foreach ($data as &$p) {
+        if ($p['id'] === $id) {
+            return $p;
+        }
+    }
+    throw new DomainException('Tagihan tidak ditemukan.');
+}
+
+try {
+    if ($aksi === 'ajukan') {
+        $user      = wajibRole('user');
+        $metode    = (string) ($body['metode'] ?? '');
+        $referensi = trim((string) ($body['referensi'] ?? ''));
+        if (!in_array($metode, METODE_BAYAR, true)) {
+            throw new DomainException('Metode pembayaran tidak valid.');
+        }
+        if (panjang($referensi) > 60) {
+            throw new DomainException('Nomor referensi maksimal 60 karakter.');
+        }
+
+        ubahData('pembayaran', function (array $data) use ($id, $user, $metode, $referensi) {
+            $data = array_values($data);
+            $p = &cariTagihan($data, $id);
+            if (($p['username'] ?? '') !== $user['username']) {
+                throw new DomainException('Tagihan tidak ditemukan.'); // tagihan orang lain: pura-pura tidak ada
+            }
+            if (in_array($p['status'], [BAYAR_LUNAS, BAYAR_MENUNGGU, BAYAR_BATAL], true)) {
+                throw new LogicException('Tagihan ini tidak bisa dibayar (' . $p['status'] . ').');
+            }
+            $p['metode']    = $metode;
+            $p['referensi'] = $referensi;
+            $p['catatan']   = '';
+            $p['status']    = BAYAR_MENUNGGU;
+            return $data;
+        });
+        balasJson(['ok' => true, 'pembayaran' => pembayaranUntuk($user)]);
+    }
+
+    wajibRole('admin');
+    $hariIni = date('Y-m-d');
+
+    if ($aksi === 'terbit') {
+        $baru = jalankanSinkron();
+        balasJson(['ok' => true, 'baru' => $baru, 'pembayaran' => array_values(bacaData('pembayaran'))]);
+    }
+
+    if (!in_array($aksi, ['lunas', 'tolak', 'batalkan'], true)) {
+        balasJson(['ok' => false, 'pesan' => 'Aksi tidak dikenal.'], 400);
+    }
+    $alasan = trim((string) ($body['alasan'] ?? ''));
+    if (panjang($alasan) > 150) {
+        throw new DomainException('Alasan maksimal 150 karakter.');
+    }
+
+    $hasil = ubahData('pembayaran', function (array $data) use ($aksi, $id, $alasan, $hariIni) {
+        $data = array_values($data);
+        $p = &cariTagihan($data, $id);
+
+        if ($aksi === 'lunas') {
+            if (in_array($p['status'], [BAYAR_LUNAS, BAYAR_BATAL], true)) {
+                throw new LogicException('Tagihan tidak bisa diproses (' . $p['status'] . ').');
+            }
+            $p['status']       = BAYAR_LUNAS;
+            $p['tanggalBayar'] = $hariIni;
+            $p['metode']       = $p['metode'] ?: 'Verifikasi Admin';
+            $p['catatan']      = '';
+        } elseif ($aksi === 'tolak') {
+            if ($p['status'] !== BAYAR_MENUNGGU) {
+                throw new LogicException('Hanya pembayaran yang menunggu verifikasi yang bisa ditolak.');
+            }
+            $p['catatan']   = 'Ditolak admin' . ($alasan !== '' ? ': ' . $alasan : '');
+            $p['metode']    = null;
+            $p['referensi'] = '';
+            $p['status']    = hitungStatusBayar(['status' => BAYAR_BELUM] + $p, $hariIni);
+        } else { // batalkan
+            if ($p['status'] === BAYAR_LUNAS) {
+                throw new LogicException('Tagihan yang sudah lunas tidak bisa dibatalkan.');
+            }
+            $p['status'] = BAYAR_BATAL;
+        }
+        return $data;
+    });
+    balasJson(['ok' => true, 'pembayaran' => $hasil]);
+} catch (DomainException $e) {
+    balasJson(['ok' => false, 'pesan' => $e->getMessage()], 422);
+} catch (LogicException $e) {
+    balasJson(['ok' => false, 'pesan' => $e->getMessage()], 409);
+}

@@ -202,7 +202,7 @@ function resetForm() {
 }
 
 //kirim pembayaran ke admin untuk divalidasi
-function bayarSekarang() {
+async function bayarSekarang() {
   if (!terpilihId) { showToast('Pilih tagihan terlebih dahulu.', 'error'); return; }
 
   const metode = metodeTerpilih();
@@ -212,8 +212,8 @@ function bayarSekarang() {
   }
   if (!confirm('Apakah Anda yakin sudah melakukan pembayaran melalui ' + metode + '?')) return;
 
-  const hasil = Pay.ajukan(terpilihId, metode, document.getElementById('inpReferensi').value.trim());
-  if (!hasil.ok) { showToast(hasil.msg, 'error'); return; }
+  const hasil = await Pay.ajukan(terpilihId, metode, document.getElementById('inpReferensi').value.trim());
+  if (!hasil.ok) { showToast(hasil.pesan || 'Pembayaran gagal diajukan.', 'error'); return; }
 
   showToast('Pembayaran diajukan. Menunggu verifikasi admin.', 'success');
   resetForm();
@@ -221,10 +221,8 @@ function bayarSekarang() {
 }
 
 renderMetode();
-//paket dan pendaftaran diambil dari server dulu, baru tagihan diterbitkan dan ditampilkan
-Promise.all([muatPaket(), Pay.muatPendaftaran()]).then(([paketOk, pendaftaranOk]) => {
-  const ok = paketOk && pendaftaranOk;
-  if (!ok) alert('Data gagal dimuat. Pastikan server PHP berjalan dan Anda sudah login, lalu muat ulang halaman.');
-  else Pay.terbitkanTagihanBulanan();
+//tagihan diambil dari server (server juga menerbitkan tagihan bulanan yang belum ada)
+Pay.muatPembayaran().then(ok => {
+  if (!ok) alert('Data tagihan gagal dimuat. Pastikan server PHP berjalan dan Anda sudah login, lalu muat ulang halaman.');
   renderTagihan();
 });

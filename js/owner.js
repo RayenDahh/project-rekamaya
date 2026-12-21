@@ -44,13 +44,14 @@ function dataPendaftar() { return Pay.pendaftarList(); }
 function dataPelanggan() { return PELANGGAN_OWNER; }
 
 async function muatDataOwner() {
-  const [paketOk, pendaftaranOk, pel] = await Promise.all([
+  const [paketOk, pendaftaranOk, pembayaranOk, pel] = await Promise.all([
     muatPaket(),
     Pay.muatPendaftaran(),
+    Pay.muatPembayaran(),
     fetch('api/pelanggan.php', { credentials: 'same-origin' }).then(r => r.json()).catch(() => ({ ok: false })),
   ]);
   if (pel.ok) PELANGGAN_OWNER = pel.pelanggan;
-  return paketOk && pendaftaranOk && pel.ok;
+  return paketOk && pendaftaranOk && pembayaranOk && pel.ok;
 }
 function dataBayar() { return Pay.ambilTerbaru(); }
 
@@ -455,9 +456,8 @@ function prosesCetak() {
 
 isiFilterPeriode('bulanPendaftar', 'tahunPendaftar');
 isiFilterPeriode('bulanBayar', 'tahunBayar');
-//semua data diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
+//semua data diambil dari server dulu, lalu halaman dirender
 muatDataOwner().then(ok => {
   if (!ok) alert('Sebagian data gagal dimuat. Pastikan server PHP berjalan dan Anda login sebagai owner, lalu muat ulang halaman.');
-  else Pay.terbitkanTagihanBulanan();
   renderAll();
 });

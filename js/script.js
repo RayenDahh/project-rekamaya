@@ -489,9 +489,8 @@ function renderPaketDropdown() {
 //jumlah tagihan belum dibayar, tampil di dropdown profil
 function loadTagihanCount(username) {
   if (typeof Pay === 'undefined') return;
-  //tagihan memakai harga paket, jadi tunggu paket dari server dulu
-  Promise.all([muatPaket(), Pay.muatPendaftaran()]).then(([paketOk, pendaftaranOk]) => {
-    if (paketOk && pendaftaranOk) Pay.terbitkanTagihanBulanan();
+  //server menerbitkan tagihan saat daftar tagihan diambil
+  Pay.muatPembayaran().then(() => {
     const n = Pay.ambilTerbaru().filter(p =>
       p.username === username &&
       (p.status === Pay.STATUS.BELUM || p.status === Pay.STATUS.TERLAMBAT)).length;

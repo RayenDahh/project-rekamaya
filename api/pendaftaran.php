@@ -4,6 +4,7 @@
 //        {"aksi":"setujui","id":..} / {"aksi":"tolak","id":..} / {"aksi":"hapus","id":..} -> admin
 require_once __DIR__ . '/../src/auth.php';
 require_once __DIR__ . '/../src/pendaftaran.php';
+require_once __DIR__ . '/../src/pembayaran.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     $user  = wajibRole('admin', 'owner', 'user');
@@ -66,6 +67,9 @@ try {
             }
             return $list;
         });
+        if ($aksi === 'setujui') {
+            jalankanSinkron(); // tagihan pertama langsung terbit (setelah kunci pendaftaran dilepas)
+        }
         balasJson(['ok' => true, 'pendaftaran' => $daftar, 'pelanggan' => bacaPelanggan()]);
     }
 

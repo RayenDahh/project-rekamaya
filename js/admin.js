@@ -37,12 +37,13 @@ async function panggilApi(url, body) {
 }
 
 async function muatDataAdmin() {
-  const [paketOk, pendaftaranOk, pel, usr] = await Promise.all([
-    muatPaket(), Pay.muatPendaftaran(), panggilApi('api/pelanggan.php'), panggilApi('api/users.php'),
+  const [paketOk, pendaftaranOk, pembayaranOk, pel, usr] = await Promise.all([
+    muatPaket(), Pay.muatPendaftaran(), Pay.muatPembayaran(),
+    panggilApi('api/pelanggan.php'), panggilApi('api/users.php'),
   ]);
   if (pel.ok) PELANGGAN = pel.pelanggan;
   if (usr.ok) USERS = usr.users;
-  return paketOk && pendaftaranOk && pel.ok && usr.ok;
+  return paketOk && pendaftaranOk && pembayaranOk && pel.ok && usr.ok;
 }
 
 document.querySelectorAll('.menu li[data-target]').forEach(li => {
@@ -215,7 +216,7 @@ function approveItem(id) {
       const hasil = await Pay.aksiPendaftaran({ aksi: 'setujui', id: Number(id) });
       if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menyetujui pendaftaran.', 'error'); return; }
       if (hasil.pelanggan) PELANGGAN = hasil.pelanggan;
-      Pay.terbitkanTagihanBulanan();
+      await Pay.muatPembayaran(true);   //server sudah menerbitkan tagihan pertama saat disetujui
 
       showToast('Pendaftaran disetujui & tagihan pertama diterbitkan!', 'success');
       renderAll();
@@ -541,9 +542,10 @@ function lunasiBayar(id) {
       ? `Pembayaran ${r.id} (${esc(r.nama)}, ${Pay.rupiah(r.jumlah)}) via ${r.metode} akan dinyatakan LUNAS.`
       : `Tagihan ${r.id} (${esc(r.nama)}) belum diajukan pelanggan. Tandai lunas secara manual (mis. dibayar tunai)?`,
     'Ya, Lunas', 'btn-approve',
-    function () {
-      if (Pay.lunas(id)) showToast('Pembayaran ' + id + ' dinyatakan lunas.', 'success');
-      else showToast('Tagihan tidak bisa diproses.', 'error');
+    async function () {
+      const hasil = await Pay.lunas(id);
+      if (hasil.ok) showToast('Pembayaran ' + id + ' dinyatakan lunas.', 'success');
+      else showToast(hasil.pesan || 'Tagihan tidak bisa diproses.', 'error');
       renderAll();
     }
   );
@@ -555,11 +557,12 @@ function tolakBayar(id) {
   openModal('modalTolakBayar');
 }
 
-function simpanTolakBayar() {
+async function simpanTolakBayar() {
   const id = document.getElementById('tolakBayarId').value;
   const alasan = document.getElementById('inpAlasanTolak').value.trim();
-  if (Pay.tolak(id, alasan)) showToast('Pembayaran ditolak. Pelanggan dapat mengajukan ulang.', 'error');
-  else showToast('Pembayaran tidak bisa ditolak.', 'error');
+  const hasil = await Pay.tolak(id, alasan);
+  if (hasil.ok) showToast('Pembayaran ditolak. Pelanggan dapat mengajukan ulang.', 'error');
+  else showToast(hasil.pesan || 'Pembayaran tidak bisa ditolak.', 'error');
   closeModal('modalTolakBayar');
   renderAll();
 }
@@ -567,14 +570,18 @@ function simpanTolakBayar() {
 //tagihan yang dibatalkan tidak diterbitkan ulang oleh penerbitan bulanan
 function batalkanBayar(id) {
   openConfirm('Batalkan Tagihan', 'Tagihan ' + id + ' akan dibatalkan dan tidak diterbitkan ulang.',
-    'Batalkan', 'btn-delete', function () {
-      if (Pay.batalkan(id)) showToast('Tagihan dibatalkan.', 'error');
+    'Batalkan', 'btn-delete', async function () {
+      const hasil = await Pay.batalkan(id);
+      if (hasil.ok) showToast('Tagihan dibatalkan.', 'error');
+      else showToast(hasil.pesan || 'Tagihan tidak bisa dibatalkan.', 'error');
       renderAll();
     });
 }
 
-function terbitkanTagihan() {
-  const baru = Pay.terbitkanTagihanBulanan();
+async function terbitkanTagihan() {
+  const hasil = await Pay.terbitkanTagihanBulanan();
+  if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menerbitkan tagihan.', 'error'); return; }
+  const baru = hasil.baru;
   showToast(baru > 0 ? baru + ' tagihan baru diterbitkan.' : 'Semua tagihan sudah terbit.', baru > 0 ? 'success' : 'error');
   renderAll();
 }
@@ -588,9 +595,8 @@ function renderAll() {
   renderUsers();
 }
 
-//semua data diambil dari server dulu, baru tagihan diterbitkan dan halaman dirender
+//semua data diambil dari server dulu (server menerbitkan tagihan yang belum ada), lalu halaman dirender
 muatDataAdmin().then(ok => {
   if (!ok) alert('Sebagian data gagal dimuat. Pastikan server PHP berjalan dan Anda login sebagai admin, lalu muat ulang halaman.');
-  else Pay.terbitkanTagihanBulanan();
   renderAll();
 });
