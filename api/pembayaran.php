@@ -1,7 +1,7 @@
 <?php
 // GET  : daftar tagihan (pelanggan: miliknya; admin/owner: semua). Tagihan bulanan diterbitkan
 //        dan status terlambat diperbarui oleh server setiap kali dibuka.
-// POST : {"aksi":"ajukan","id":"PAY-0001","metode":"DANA","referensi":".."}   -> pelanggan
+// POST : {"aksi":"ajukan","id":"PAY-0001","metode":"DANA","referensi":"..","bukti":"<base64>"} -> pelanggan
 //        {"aksi":"lunas","id":..} / {"aksi":"tolak","id":..,"alasan":..} /
 //        {"aksi":"batalkan","id":..} / {"aksi":"terbit"}                       -> admin
 require_once __DIR__ . '/../src/auth.php';
@@ -39,8 +39,9 @@ try {
         if (panjang($referensi) > 60) {
             throw new DomainException('Nomor referensi maksimal 60 karakter.');
         }
+        [$biner, $ekstensi] = periksaBukti((string) ($body['bukti'] ?? '')); // bukti wajib
 
-        ubahData('pembayaran', function (array $data) use ($id, $user, $metode, $referensi) {
+        ubahData('pembayaran', function (array $data) use ($id, $user, $metode, $referensi, $biner, $ekstensi) {
             $data = array_values($data);
             $p = &cariTagihan($data, $id);
             if (($p['username'] ?? '') !== $user['username']) {
@@ -49,8 +50,15 @@ try {
             if (in_array($p['status'], [BAYAR_LUNAS, BAYAR_MENUNGGU, BAYAR_BATAL], true)) {
                 throw new LogicException('Tagihan ini tidak bisa dibayar (' . $p['status'] . ').');
             }
+            // file disimpan terakhir, setelah semua pengecekan lolos; bukti lama (kalau ada) diganti
+            $lama = $p['bukti'] ?? null;
+            $baru = simpanBukti($id, $biner, $ekstensi);
+            if ($lama && $lama !== $baru) {
+                hapusBukti($lama);
+            }
             $p['metode']    = $metode;
             $p['referensi'] = $referensi;
+            $p['bukti']     = $baru;
             $p['catatan']   = '';
             $p['status']    = BAYAR_MENUNGGU;
             return $data;
@@ -91,6 +99,8 @@ try {
                 throw new LogicException('Hanya pembayaran yang menunggu verifikasi yang bisa ditolak.');
             }
             $p['catatan']   = 'Ditolak admin' . ($alasan !== '' ? ': ' . $alasan : '');
+            hapusBukti($p['bukti'] ?? null); // pelanggan harus mengunggah bukti yang baru
+            $p['bukti']     = null;
             $p['metode']    = null;
             $p['referensi'] = '';
             $p['status']    = hitungStatusBayar(['status' => BAYAR_BELUM] + $p, $hariIni);
@@ -107,4 +117,6 @@ try {
     balasJson(['ok' => false, 'pesan' => $e->getMessage()], 422);
 } catch (LogicException $e) {
     balasJson(['ok' => false, 'pesan' => $e->getMessage()], 409);
+} catch (RuntimeException $e) {
+    balasJson(['ok' => false, 'pesan' => 'Server gagal menyimpan file. Coba lagi.'], 500);
 }

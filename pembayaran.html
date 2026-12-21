@@ -64,6 +64,12 @@
           <input type="text" id="inpReferensi" placeholder="cth: 4 digit terakhir rekening pengirim">
         </div>
 
+        <div class="form-group">
+          <label>Bukti Pembayaran <small>(wajib, foto atau screenshot)</small></label>
+          <input type="file" id="inpBukti" accept="image/*" onchange="previewBukti()">
+          <img id="previewBukti" class="bukti-preview" alt="Pratinjau bukti pembayaran" style="display:none">
+        </div>
+
         <label class="pay-check">
           <input type="checkbox" id="chkSudah"> Saya sudah melakukan pembayaran
         </label>

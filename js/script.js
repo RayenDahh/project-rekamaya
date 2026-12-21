@@ -382,7 +382,10 @@ function tampilkanStatusPaket(username, semua) {
   const statusTitle = document.getElementById('pdStatusTitle');
   const statusSub   = document.getElementById('pdStatusSub');
 
+  const setMobile = teks => { const el = document.getElementById('mobileStatus'); if (el) el.textContent = teks; };
+
   if (!milikku.length) {
+    setMobile('Belum mendaftar. Pilih paket untuk mendaftar.');
     if (statusBox) {
       statusBox.className = 'pd-status-box';
       statusIcon.innerHTML   = '<i class="fi fi-rr-document"></i>';
@@ -412,11 +415,12 @@ function tampilkanStatusPaket(username, semua) {
       cls: 'status-rejected',
       icon: '<i class="fi fi-rr-cross"></i>',
       title: 'Pendaftaran Ditolak',
-      sub: 'Hubungi admin untuk informasi lebih lanjut',
+      sub: 'Anda bisa mendaftar ulang lewat tombol Daftar pada paket, atau hubungi admin',
     },
   };
 
   const info = statusMap[latest.status] || statusMap['Menunggu Approval'];
+  setMobile('Pendaftaran ' + latest.paket + ': ' + info.title);
 
   if (statusBox) {
     statusBox.className     = 'pd-status-box ' + info.cls;
@@ -494,7 +498,9 @@ function loadTagihanCount(username) {
     const n = Pay.ambilTerbaru().filter(p =>
       p.username === username &&
       (p.status === Pay.STATUS.BELUM || p.status === Pay.STATUS.TERLAMBAT)).length;
-    const el = document.getElementById('pdTagihanCount');
-    if (el) { el.textContent = n; el.style.display = n ? 'inline-block' : 'none'; }
+    ['pdTagihanCount', 'mobileTagihanCount'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = n; el.style.display = n ? 'inline-block' : 'none'; }
+    });
   });
 }

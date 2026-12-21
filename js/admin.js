@@ -503,6 +503,7 @@ function renderPembayaran() {
     const bisaProses = r.status !== Pay.STATUS.LUNAS && r.status !== Pay.STATUS.DIBATALKAN;
     const metode = r.metode
       ? Pay.esc(r.metode) + (r.referensi ? `<div style="font-size:11px;color:#9ca3af">Ref: ${Pay.esc(r.referensi)}</div>` : '')
+        + (r.bukti ? `<div><a href="${Pay.urlBukti(r.id)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:600">Lihat bukti</a></div>` : '')
       : '-';
     return `
     <tr>

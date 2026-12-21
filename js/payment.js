@@ -157,9 +157,12 @@ const Pay = (function () {
 
   //semua fungsi di bawah dikerjakan server dan mengembalikan {ok, pesan}
   //pelanggan mengajukan pembayaran, status jadi menunggu verifikasi
-  function ajukan(id, metode, referensi) {
-    return aksiPembayaran({ aksi: 'ajukan', id, metode, referensi: referensi || '' });
+  //bukti = gambar dalam bentuk data URL (base64)
+  function ajukan(id, metode, referensi, bukti) {
+    return aksiPembayaran({ aksi: 'ajukan', id, metode, referensi: referensi || '', bukti: bukti || '' });
   }
+  //alamat gambar bukti (hanya bisa dibuka admin, owner, dan pemilik tagihan)
+  function urlBukti(id) { return 'api/bukti.php?id=' + encodeURIComponent(id); }
   //admin menandai lunas (hasil validasi atau bayar tunai)
   function lunas(id) { return aksiPembayaran({ aksi: 'lunas', id }); }
   //admin menolak pembayaran, pelanggan bisa mengajukan ulang
@@ -184,7 +187,7 @@ const Pay = (function () {
 
   return {
     STATUS, METODE, NAMA_BULAN,
-    semua, ambilTerbaru, terbitkanTagihanBulanan, muatPembayaran,
+    semua, ambilTerbaru, terbitkanTagihanBulanan, muatPembayaran, urlBukti,
     ajukan, lunas, tolak, batalkan,
     parseHarga, rupiah, tglIndo, namaPeriode, ymSekarang, sisaWaktu, badge, esc, hariIni,
     pendaftarList, muatPendaftaran, aksiPendaftaran,

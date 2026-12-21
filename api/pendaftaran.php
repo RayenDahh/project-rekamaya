@@ -25,10 +25,17 @@ try {
 
         ubahData('pendaftaran', function (array $list) use ($user, $data) {
             $list = array_values($list);
-            // satu akun hanya boleh punya satu pendaftaran yang masih menunggu
+            // pendaftaran yang ditolak boleh diajukan lagi, tapi tidak boleh ada yang menunggu,
+            // dan pelanggan yang sudah disetujui tidak boleh mendaftar lagi (bisa menimbulkan tagihan ganda)
             foreach ($list as $r) {
-                if (($r['username'] ?? '') === $user['username'] && $r['status'] === STATUS_MENUNGGU) {
+                if (($r['username'] ?? '') !== $user['username']) {
+                    continue;
+                }
+                if ($r['status'] === STATUS_MENUNGGU) {
                     throw new LogicException('Pendaftaran Anda sebelumnya masih menunggu persetujuan admin.');
+                }
+                if ($r['status'] === STATUS_DISETUJUI) {
+                    throw new LogicException('Anda sudah terdaftar sebagai pelanggan (paket ' . $r['paket'] . '). Untuk mengganti paket, hubungi admin.');
                 }
             }
             $list[] = ['id' => idBaru($list), 'username' => $user['username']] + $data + [

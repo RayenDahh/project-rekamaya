@@ -145,7 +145,8 @@ function tampilDetail() {
   document.getElementById('dHarga').textContent   = p.harga;
   document.getElementById('dTempo').textContent   = Pay.tglIndo(p.jatuhTempo);
   document.getElementById('dSisa').textContent    = (p.status === Pay.STATUS.LUNAS) ? '-' : Pay.sisaWaktu(p);
-  document.getElementById('dStatus').innerHTML    = Pay.badge(p.status);
+  document.getElementById('dStatus').innerHTML    = Pay.badge(p.status) +
+    (p.bukti ? `<a class="bukti-link" href="${Pay.urlBukti(p.id)}" target="_blank" rel="noopener">Lihat bukti</a>` : '');
 
   const cat = document.getElementById('dCatatan');
   if (p.catatan) { cat.textContent = p.catatan; cat.style.display = 'block'; }
@@ -198,7 +199,43 @@ function resetForm() {
   document.querySelectorAll('input[name="metode"]').forEach(r => r.checked = false);
   document.getElementById('chkSudah').checked = false;
   document.getElementById('inpReferensi').value = '';
+  document.getElementById('inpBukti').value = '';
+  document.getElementById('previewBukti').style.display = 'none';
   document.getElementById('payInstruksi').textContent = 'Pilih metode untuk melihat petunjuk pembayaran.';
+}
+
+//perkecil foto sebelum dikirim (foto HP bisa 5 MB lebih): sisi terpanjang 1280 px, JPEG kualitas 80%
+//hasilnya data URL, biasanya hanya 150-400 KB
+function kompresGambar(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type)) { reject(new Error('File harus berupa gambar.')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const skala = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width  = Math.max(1, Math.round(img.naturalWidth  * skala));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * skala));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { URL.revokeObjectURL(url); reject(new Error('Browser tidak dapat memproses gambar ini.')); return; }
+      ctx.fillStyle = '#ffffff';                       //latar putih untuk PNG transparan
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca. Coba foto lain.')); };
+    img.src = url;
+  });
+}
+
+//pratinjau gambar yang dipilih
+function previewBukti() {
+  const file = document.getElementById('inpBukti').files[0];
+  const img  = document.getElementById('previewBukti');
+  if (!file || !/^image\//.test(file.type)) { img.style.display = 'none'; return; }
+  img.src = URL.createObjectURL(file);
+  img.style.display = 'block';
 }
 
 //kirim pembayaran ke admin untuk divalidasi
@@ -207,12 +244,18 @@ async function bayarSekarang() {
 
   const metode = metodeTerpilih();
   if (!metode) { showToast('Pilih metode pembayaran terlebih dahulu.', 'error'); return; }
+  const fileBukti = document.getElementById('inpBukti').files[0];
+  if (!fileBukti) { showToast('Unggah bukti pembayaran terlebih dahulu.', 'error'); return; }
   if (!document.getElementById('chkSudah').checked) {
     showToast('Centang konfirmasi pembayaran terlebih dahulu.', 'error'); return;
   }
   if (!confirm('Apakah Anda yakin sudah melakukan pembayaran melalui ' + metode + '?')) return;
 
-  const hasil = await Pay.ajukan(terpilihId, metode, document.getElementById('inpReferensi').value.trim());
+  let bukti;
+  try { bukti = await kompresGambar(fileBukti); }
+  catch (err) { showToast(err.message, 'error'); return; }
+
+  const hasil = await Pay.ajukan(terpilihId, metode, document.getElementById('inpReferensi').value.trim(), bukti);
   if (!hasil.ok) { showToast(hasil.pesan || 'Pembayaran gagal diajukan.', 'error'); return; }
 
   showToast('Pembayaran diajukan. Menunggu verifikasi admin.', 'success');

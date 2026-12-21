@@ -168,7 +168,7 @@ function renderBayar() {
   document.getElementById('tableBayar').innerHTML = rows.length ? rows.map(r => `
     <tr><td><strong>${r.id}</strong></td><td>${esc(r.nama)}</td><td>${Pay.namaPeriode(r.periode)}</td>
         <td>${esc(r.paket)}</td><td>${Pay.rupiah(r.jumlah)}</td><td>${Pay.tglIndo(r.jatuhTempo)}</td>
-        <td>${Pay.tglIndo(r.tanggalBayar)}</td><td>${esc(r.metode || '-')}</td><td>${Pay.badge(r.status)}</td></tr>`).join('')
+        <td>${Pay.tglIndo(r.tanggalBayar)}</td><td>${esc(r.metode || '-')}${r.bukti ? `<div><a href="${Pay.urlBukti(r.id)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:600">Lihat bukti</a></div>` : ''}</td><td>${Pay.badge(r.status)}</td></tr>`).join('')
     : `<tr><td colspan="9"><div class="empty-state"><p>Tidak ada data pembayaran</p></div></td></tr>`;
 
   const s = ringkasBayar(rows);

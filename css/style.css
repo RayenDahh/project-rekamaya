@@ -1636,3 +1636,25 @@ footer {
   margin-left: auto; background: #D4537E; color: #fff; font-size: 11px; font-weight: 700;
   min-width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 999px; padding: 0 6px;
 }
+
+/* menu mobile: status pendaftaran dan tautan pembayaran */
+.mobile-status {
+  margin-top: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  background: rgba(127, 119, 221, 0.08);
+  border-radius: 8px;
+}
+.mobile-pay-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  border-bottom: 0.5px solid var(--border);
+}

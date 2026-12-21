@@ -506,3 +506,23 @@ body.pay-page {
   text-align: center;
   margin: 28px 0 8px;
 }
+
+/* bukti pembayaran */
+.form-group input[type="file"] {
+  width: 100%;
+  font-size: 13px;
+}
+.bukti-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  margin-top: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+.bukti-link {
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 8px;
+}

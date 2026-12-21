@@ -12,19 +12,21 @@ Aplikasi web manajemen layanan internet **Rekamaya Inti Media**. Calon pelanggan
 - Landing page: paket internet, cakupan layanan, testimoni, dan FAQ
 - Registrasi akun dan login
 - Formulir pendaftaran layanan internet
-- Melihat daftar tagihan, detail tagihan, dan membayar tagihan
+- Melihat daftar tagihan, detail tagihan, dan membayar tagihan dengan mengunggah bukti pembayaran (foto otomatis diperkecil di browser)
+- Pendaftaran yang ditolak dapat diajukan ulang; pelanggan yang sudah disetujui tidak dapat mendaftar lagi
 
 ### Admin
 - Dashboard ringkasan data
 - Validasi pendaftaran (setujui atau tolak, dengan notifikasi WhatsApp)
 - Manajemen data pelanggan (tambah, ubah, hapus)
 - Manajemen paket internet (tambah, ubah, hapus)
-- Validasi pembayaran (lunasi, tolak dengan alasan, batalkan) dan penerbitan tagihan
+- Validasi pembayaran dengan melihat bukti (lunasi, tolak dengan alasan, batalkan) dan penerbitan tagihan
 - Manajemen user
 
 ### Owner
 - Dashboard ringkasan pendaftar, pelanggan, dan pendapatan
 - Laporan pendaftaran dan laporan keuangan dengan filter bulan dan tahun
+- Melihat bukti pembayaran di laporan keuangan (hanya lihat)
 - Ekspor laporan ke CSV
 - Cetak laporan
 
@@ -81,6 +83,7 @@ Tambahan untuk versi PHP:
 │   ├── pendaftaran.php # Kirim pendaftaran (pelanggan), setujui/tolak/hapus (admin)
 │   ├── pelanggan.php   # Data pelanggan (admin: kelola, owner: lihat)
 │   ├── pembayaran.php  # Tagihan: ajukan (pelanggan), validasi/tolak/batalkan/terbit (admin)
+│   ├── bukti.php       # Menampilkan gambar bukti (dengan pengecekan hak akses)
 │   └── users.php       # Daftar dan hapus akun pelanggan (admin)
 ├── src/                # Kode PHP internal (tidak bisa dibuka dari browser)
 │   ├── storage.php     # Baca/tulis file JSON dengan flock()
@@ -95,7 +98,8 @@ Tambahan untuk versi PHP:
     ├── paket.json      # Dibuat otomatis dari paket bawaan saat pertama kali dibuka
     ├── pendaftaran.json
     ├── pelanggan.json
-    └── pembayaran.json
+    ├── pembayaran.json
+    └── bukti/          # Gambar bukti pembayaran (tidak ikut di-commit)
 ```
 
 ---

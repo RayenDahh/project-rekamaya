@@ -20,6 +20,12 @@ const TENGGAT_PERTAMA  = 7;  // tagihan pertama: 7 hari sejak terbit
 // Nama metode harus sama dengan Pay.METODE di js/payment.js
 const METODE_BAYAR = ['Transfer Bank', 'DANA', 'OVO', 'GoPay'];
 
+// Bukti pembayaran: gambar yang disimpan di data/bukti/ (tidak bisa dibuka langsung dari browser,
+// hanya lewat api/bukti.php yang mengecek hak akses).
+const BUKTI_MAKS_BYTE = 1500000;
+const BUKTI_MIME      = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+const BUKTI_POLA      = '/^PAY-\d{4,}-\d+\.(jpg|png|webp)$/';
+
 function tambahHari(string $ymd, int $n): string
 {
     return (new DateTime($ymd))->modify(($n >= 0 ? '+' : '') . $n . ' days')->format('Y-m-d');
@@ -118,6 +124,7 @@ function sinkronTagihan(array $data, array $pendaftaran, array $paket, string $h
                 'tanggalBayar'  => null,
                 'metode'        => null,
                 'referensi'     => '',
+                'bukti'         => null,
                 'catatan'       => '',
                 'status'        => BAYAR_BELUM,
             ];
@@ -160,4 +167,58 @@ function pembayaranUntuk(array $user): array
         $semua = array_values(array_filter($semua, fn($p) => ($p['username'] ?? '') === $user['username']));
     }
     return $semua;
+}
+
+function dirBukti(): string
+{
+    return DATA_DIR . '/bukti';
+}
+
+// Periksa kiriman bukti (base64, boleh berawalan "data:image/...;base64,").
+// Isi file dicek benar-benar gambar, bukan hanya dari namanya. Mengembalikan [biner, ekstensi].
+function periksaBukti(string $b64): array
+{
+    $b64 = preg_replace('#^data:[^,]*,#', '', trim($b64));
+    if ($b64 === '') {
+        throw new DomainException('Bukti pembayaran wajib diunggah.');
+    }
+    if (strlen($b64) > (int) (BUKTI_MAKS_BYTE * 4 / 3) + 16) {
+        throw new DomainException('Ukuran bukti terlalu besar (maksimal 1,5 MB).');
+    }
+    $bin = base64_decode($b64, true);
+    if ($bin === false || $bin === '') {
+        throw new DomainException('File bukti tidak valid.');
+    }
+    if (strlen($bin) > BUKTI_MAKS_BYTE) {
+        throw new DomainException('Ukuran bukti terlalu besar (maksimal 1,5 MB).');
+    }
+    $info = @getimagesizefromstring($bin);
+    if (!$info || !isset(BUKTI_MIME[$info['mime']])) {
+        throw new DomainException('Bukti harus berupa gambar JPG, PNG, atau WEBP.');
+    }
+    if ($info[0] > 8000 || $info[1] > 8000) {
+        throw new DomainException('Dimensi gambar terlalu besar.');
+    }
+    return [$bin, BUKTI_MIME[$info['mime']]];
+}
+
+// Simpan file bukti dan kembalikan namanya, mis. PAY-0001-1797800000.jpg
+function simpanBukti(string $idTagihan, string $bin, string $ext): string
+{
+    $dir = dirBukti();
+    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+        throw new RuntimeException('Folder bukti tidak bisa dibuat');
+    }
+    $nama = sprintf('%s-%d.%s', $idTagihan, time(), $ext);
+    if (file_put_contents($dir . '/' . $nama, $bin, LOCK_EX) === false) {
+        throw new RuntimeException('Bukti tidak bisa disimpan');
+    }
+    return $nama;
+}
+
+function hapusBukti(?string $nama): void
+{
+    if ($nama && preg_match(BUKTI_POLA, $nama)) {
+        @unlink(dirBukti() . '/' . $nama);
+    }
 }
