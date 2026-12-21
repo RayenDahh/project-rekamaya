@@ -1,3 +1,28 @@
+//localStorage hanya cermin untuk tampilan; yang sah adalah session di server (api/me.php).
+//Kalau berbeda (mis. sesi habis karena browser ditutup), samakan lalu muat ulang sekali.
+(function sinkronSesi() {
+  fetch('api/me.php', { credentials: 'same-origin' })
+    .then(res => res.json())
+    .then(d => {
+      const user = d.ok ? d.user : null;
+      const role = localStorage.getItem('role');
+      const nama = localStorage.getItem('username');
+      const sama = user ? (role === user.role && nama === user.username) : !role;
+      if (sama) { sessionStorage.removeItem('sinkron'); return; }
+      if (sessionStorage.getItem('sinkron')) return;   //cegah muat ulang berulang
+      sessionStorage.setItem('sinkron', '1');
+      if (user) {
+        localStorage.setItem('role', user.role);
+        localStorage.setItem('username', user.username);
+        localStorage.setItem('currentUser', JSON.stringify({ username: user.username, role: user.role }));
+      } else {
+        ['role', 'username', 'currentUser'].forEach(k => localStorage.removeItem(k));
+      }
+      location.reload();
+    })
+    .catch(() => {});   //server tidak terjangkau: biarkan apa adanya
+})();
+
 document.addEventListener('DOMContentLoaded', function () {
 
   //form pendaftaran hanya untuk pelanggan yang sudah login; arahkan ke login sejak awal

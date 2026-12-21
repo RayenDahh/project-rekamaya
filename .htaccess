@@ -1,0 +1,3 @@
+# Untuk Apache/XAMPP (server bawaan PHP memakai router.php). Halaman ini harus lewat penjaga di server.
+RewriteEngine On
+RewriteRule ^(admin|owner|pembayaran|daftar)\.html(/.*)?$ guard.php?h=$1.html [NC,L,QSA]

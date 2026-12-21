@@ -73,7 +73,9 @@ Rekamaya/
 Tambahan untuk versi PHP:
 
 ```
-├── router.php          # Pengaman untuk server bawaan PHP (blokir data/ dan src/)
+├── router.php          # Server bawaan PHP: blokir data/ dan src/, arahkan halaman terlindungi ke penjaga
+├── guard.php           # Penjaga halaman admin/owner/pelanggan (dipakai juga oleh .htaccess di Apache)
+├── .htaccess           # Aturan untuk Apache/XAMPP
 ├── api/                # Endpoint yang dipanggil JavaScript (balasan JSON)
 │   ├── login.php
 │   ├── register.php
@@ -88,6 +90,7 @@ Tambahan untuk versi PHP:
 ├── src/                # Kode PHP internal (tidak bisa dibuka dari browser)
 │   ├── storage.php     # Baca/tulis file JSON dengan flock()
 │   ├── auth.php        # Session, helper login
+│   ├── halaman.php     # Aturan siapa boleh membuka halaman apa
 │   ├── paket.php       # Validasi data paket dan paket bawaan
 │   ├── pendaftaran.php # Validasi pendaftaran
 │   ├── pelanggan.php   # Validasi pelanggan, pelanggan otomatis saat pendaftaran disetujui
@@ -141,6 +144,12 @@ Pengamanan data pada versi PHP:
 
 > Gunakan perintah di atas, bukan Live Server. Halaman login dan registrasi sekarang memanggil `api/*.php`, jadi harus dilayani oleh PHP. `router.php` memblokir akses langsung ke folder `data/` dan `src/`.
 
+Pengamanan halaman dan akses:
+- Halaman `admin.html`, `owner.html`, `pembayaran.html`, dan `daftar.html` hanya terkirim kalau session server cocok dengan role-nya. Selain itu pengunjung dialihkan ke login atau ke halamannya sendiri.
+- Setiap aksi di `api/*.php` dicek ulang di server (login, role, kepemilikan data), tidak bergantung pada pengecekan di JavaScript.
+- Bukti pembayaran hanya bisa dibuka oleh admin, owner, dan pemilik tagihan.
+- Jalankan server hanya di `localhost`. Jangan memakai `0.0.0.0` karena server bawaan PHP bukan untuk produksi.
+
 ---
 
 ## Akun Demo
@@ -166,8 +175,8 @@ Akun pelanggan dibuat sendiri melalui halaman **Registrasi**.
 - [x] Migrasi data paket ke JSON
 - [x] Migrasi pendaftaran dan data pelanggan ke JSON
 - [x] Migrasi pembayaran dan tagihan ke JSON
-- [ ] Migrasi dashboard admin dan owner ke PHP
-- [ ] Validasi input di sisi server
+- [x] Pengamanan halaman admin, owner, dan pelanggan di server (`guard.php`)
+- [x] Validasi input di sisi server
 
 ---
 
