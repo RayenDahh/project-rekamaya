@@ -241,7 +241,7 @@ function rejectItem(id) {
   alasan.id = 'alasanTolak';
   alasan.maxLength = 150;
   alasan.placeholder = 'Alasan (boleh kosong)';
-  alasan.style.cssText = 'display:block;width:100%;margin-top:12px;padding:8px';
+  alasan.className = 'input-modal';
   document.getElementById('confirmMsg').appendChild(alasan);
 }
 
@@ -619,24 +619,6 @@ function resetPassword(username) {
   input.id = 'passwordBaru';
   input.type = 'text';
   input.placeholder = 'Password baru';
-  input.style.cssText = 'display:block;width:100%;margin-top:12px;padding:10px';
+  input.className = 'input-modal';
   document.getElementById('confirmMsg').appendChild(input);
 }
-
-// tombol menu untuk layar HP: sidebar disembunyikan dulu
-(function () {
-  const sidebar = document.querySelector('.sidebar');
-  if (!sidebar) return;
-  const tombol = document.createElement('button');
-  tombol.type = 'button';
-  tombol.className = 'menu-toggle';
-  tombol.textContent = '☰';
-  tombol.setAttribute('aria-label', 'Buka menu');
-  const tirai = document.createElement('div');
-  tirai.className = 'menu-tirai';
-  const atur = buka => { sidebar.classList.toggle('open', buka); tirai.classList.toggle('open', buka); };
-  tombol.onclick = () => atur(true);
-  tirai.onclick = () => atur(false);
-  sidebar.addEventListener('click', e => { if (e.target.closest('a')) atur(false); });
-  document.body.append(tombol, tirai);
-})();

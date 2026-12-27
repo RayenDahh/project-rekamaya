@@ -526,3 +526,6 @@ body.pay-page {
   font-weight: 600;
   margin-left: 8px;
 }
+
+/* tautan menuju halaman ganti password */
+.link-password { display: block; margin: 8px 0; color: inherit; text-align: center; }
