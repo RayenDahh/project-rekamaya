@@ -12,9 +12,9 @@ $routes->get('api/me', 'Auth::me');
 $routes->get('api/paket', 'Paket::index');
 $routes->post('api/paket', 'Paket::ubah');
 
-foreach (['pembayaran', 'bukti'] as $nama) {
-    $routes->match(['GET', 'POST'], "api/{$nama}", "Api::{$nama}");
-}
+$routes->get('api/pembayaran', 'Pembayaran::index', ['filter' => 'role:admin,owner,user']);
+$routes->post('api/pembayaran', 'Pembayaran::proses', ['filter' => 'role:admin,user']);
+$routes->get('api/bukti', 'Pembayaran::bukti', ['filter' => 'role:admin,owner,user']);
 
 // halaman terlindungi
 foreach (['admin' => 'admin', 'owner' => 'owner', 'pembayaran' => 'user', 'daftar' => 'user'] as $hal => $role) {

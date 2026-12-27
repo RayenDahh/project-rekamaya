@@ -49,8 +49,7 @@ class Pendaftaran extends ApiController
         }
         if ($aksi === 'setujui') {
             (new PelangganModel())->dariPendaftaran($data);
-            require_once APPPATH . 'Native/pembayaran.php'; // sementara, dipindah di tahap berikutnya
-            jalankanSinkron();
+            \App\Models\PembayaranModel::jalankanSinkron();
         }
 
         return $this->ok(['pendaftaran' => $model->semua(), 'pelanggan' => (new PelangganModel())->semua()]);
