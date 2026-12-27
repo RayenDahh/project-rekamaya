@@ -34,13 +34,14 @@ class PendaftaranModel extends JsonModel
     }
 
     // Ubah status yang masih menunggu; kembalikan datanya, atau null kalau tidak bisa
-    public function putuskan(int $id, string $status): ?array
+    public function putuskan(int $id, string $status, string $alasan = ''): ?array
     {
         $hasil = null;
-        $this->ubah(static function (array $list) use ($id, $status, &$hasil) {
+        $this->ubah(static function (array $list) use ($id, $status, $alasan, &$hasil) {
             foreach ($list as $i => $r) {
                 if ($r['id'] === $id && $r['status'] === self::MENUNGGU) {
                     $list[$i]['status'] = $status;
+                    $list[$i]['alasan'] = $alasan;
                     $hasil              = $list[$i];
                 }
             }

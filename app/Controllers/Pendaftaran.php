@@ -43,7 +43,11 @@ class Pendaftaran extends ApiController
             return $this->gagal('Aksi tidak dikenal.', 400);
         }
 
-        $data = $model->putuskan($id, $aksi === 'setujui' ? $model::DISETUJUI : $model::DITOLAK);
+        $alasan = $aksi === 'tolak' ? trim((string) ($body['alasan'] ?? '')) : '';
+        if (mb_strlen($alasan) > 150) {
+            return $this->gagal('Alasan maksimal 150 karakter.');
+        }
+        $data = $model->putuskan($id, $aksi === 'setujui' ? $model::DISETUJUI : $model::DITOLAK, $alasan);
         if ($data === null) {
             return $this->gagal('Data tidak ditemukan atau sudah diproses.', 409);
         }

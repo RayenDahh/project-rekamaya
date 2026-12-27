@@ -231,12 +231,18 @@ function rejectItem(id) {
     'Pendaftaran ini akan ditolak.',
     'Tolak', 'btn-reject',
     async function () {
-      const hasil = await Pay.aksiPendaftaran({ aksi: 'tolak', id: Number(id) });
+      const hasil = await Pay.aksiPendaftaran({ aksi: 'tolak', id: Number(id), alasan: document.getElementById('alasanTolak').value });
       if (!hasil.ok) { showToast(hasil.pesan || 'Gagal menolak pendaftaran.', 'error'); return; }
       showToast('Pendaftaran ditolak.', 'error');
       renderAll();
     }
   );
+  const alasan = document.createElement('input');
+  alasan.id = 'alasanTolak';
+  alasan.maxLength = 150;
+  alasan.placeholder = 'Alasan (boleh kosong)';
+  alasan.style.cssText = 'display:block;width:100%;margin-top:12px;padding:8px';
+  document.getElementById('confirmMsg').appendChild(alasan);
 }
 
 //buka WhatsApp dengan pesan persetujuan yang sudah terisi untuk pendaftar
