@@ -12,7 +12,7 @@ $routes->get('api/me', 'Auth::me');
 $routes->get('api/paket', 'Paket::index');
 $routes->post('api/paket', 'Paket::ubah');
 
-foreach (['pendaftaran', 'pelanggan', 'users', 'pembayaran', 'bukti'] as $nama) {
+foreach (['pembayaran', 'bukti'] as $nama) {
     $routes->match(['GET', 'POST'], "api/{$nama}", "Api::{$nama}");
 }
 
@@ -20,3 +20,10 @@ foreach (['pendaftaran', 'pelanggan', 'users', 'pembayaran', 'bukti'] as $nama) 
 foreach (['admin' => 'admin', 'owner' => 'owner', 'pembayaran' => 'user', 'daftar' => 'user'] as $hal => $role) {
     $routes->get("{$hal}.html", "Halaman::tampil/{$hal}", ['filter' => "role:{$role}"]);
 }
+
+$routes->get('api/pendaftaran', 'Pendaftaran::index', ['filter' => 'role:admin,owner,user']);
+$routes->post('api/pendaftaran', 'Pendaftaran::proses', ['filter' => 'role:admin,user']);
+$routes->get('api/pelanggan', 'Pelanggan::index', ['filter' => 'role:admin,owner']);
+$routes->post('api/pelanggan', 'Pelanggan::proses', ['filter' => 'role:admin']);
+$routes->get('api/users', 'Users::index', ['filter' => 'role:admin']);
+$routes->post('api/users', 'Users::hapus', ['filter' => 'role:admin']);
