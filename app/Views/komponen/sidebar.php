@@ -16,7 +16,7 @@
     </ul>
 
     <div class="sidebar-divider"></div>
-    <a href="password.html" class="link-password">Ganti Password</a>
+    <a href="password.html" class="link-password">Password Saya</a>
     <button class="logout-btn" onclick="logout()"><i class="fi fi-rr-sign-out"></i> Logout</button>
     <p class="icon-credit">Uicons by <a href="https://www.flaticon.com/uicons" target="_blank"
         rel="noopener">Flaticon</a></p>
