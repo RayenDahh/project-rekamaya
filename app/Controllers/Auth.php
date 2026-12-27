@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\JsonStore;
 use App\Models\UserModel;
 
 class Auth extends BaseController
@@ -18,12 +19,38 @@ class Auth extends BaseController
             return $this->balas(['ok' => false, 'pesan' => 'Username dan Password wajib diisi!'], 422);
         }
 
+        // maksimal 5 percobaan per akun, lalu dikunci 5 menit
+        $kunci   = 'u:' . strtolower($username);
+        $dikunci = false;
+        $percobaan = new JsonStore('percobaan');
+        $percobaan->ubah(function (array $data) use ($kunci, &$dikunci) {
+            // catatan lebih tua dari 5 menit dibuang
+            $data = array_filter($data, static fn ($c) => $c['waktu'] > time() - 300);
+            $n    = $data[$kunci]['n'] ?? 0;
+            if ($n >= 5) {
+                $dikunci = true;
+            } else {
+                $data[$kunci] = ['n' => $n + 1, 'waktu' => time()];
+            }
+
+            return $data;
+        });
+        if ($dikunci) {
+            return $this->balas(['ok' => false, 'pesan' => 'Terlalu banyak percobaan. Coba lagi dalam 5 menit.'], 429);
+        }
+
         $user = (new UserModel())->cari($username);
         if ($user === null || ! password_verify($password, $user['password'])) {
             usleep(300000);
 
             return $this->balas(['ok' => false, 'pesan' => 'Username atau password salah!'], 401);
         }
+
+        $percobaan->ubah(static function (array $data) use ($kunci) {
+            unset($data[$kunci]);
+
+            return $data;
+        });
 
         session()->regenerate(true);
         session()->set('user', ['username' => $user['username'], 'role' => $user['role']]);
