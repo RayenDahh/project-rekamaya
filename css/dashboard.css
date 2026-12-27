@@ -730,3 +730,9 @@ body {
 
 /* tautan menuju halaman ganti password */
 .link-password { display: block; margin: 8px 0; color: inherit; text-align: center; }
+
+/* HP: tombol aksi tidak patah, sidebar pas dengan tinggi layar */
+@media (max-width: 768px) {
+  .content td .btn { white-space: nowrap; margin: 2px 0; }
+  .sidebar { min-height: 0; height: 100vh; height: 100dvh; }
+}
