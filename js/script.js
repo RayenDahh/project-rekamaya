@@ -451,7 +451,7 @@ function tampilkanStatusPaket(username, semua) {
     statusBox.className     = 'pd-status-box ' + info.cls;
     statusIcon.innerHTML    = info.icon;
     statusTitle.textContent = info.title;
-    statusSub.textContent   = info.sub;
+    statusSub.textContent   = (latest.status === 'Ditolak' && latest.alasan ? 'Alasan: ' + latest.alasan + '. ' : '') + info.sub;
   }
 
   if (paketInfo) paketInfo.style.display = 'block';

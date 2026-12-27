@@ -53,7 +53,12 @@ try {
     if ($aksi === 'setujui' || $aksi === 'tolak') {
         $baru = $aksi === 'setujui' ? STATUS_DISETUJUI : STATUS_DITOLAK;
 
-        $daftar = ubahData('pendaftaran', function (array $list) use ($id, $baru, $aksi) {
+        $alasan = trim((string) ($body['alasan'] ?? ''));
+        if (preg_match('/^.{151}/us', $alasan)) {
+            balasJson(['ok' => false, 'pesan' => 'Alasan maksimal 150 karakter.'], 422);
+        }
+
+        $daftar = ubahData('pendaftaran', function (array $list) use ($id, $baru, $aksi, $alasan) {
             $list = array_values($list);
             $ketemu = null;
             foreach ($list as &$r) {
@@ -62,6 +67,9 @@ try {
                         throw new LogicException('Pendaftaran ini sudah diproses.');
                     }
                     $r['status'] = $baru;
+                    if ($aksi === 'tolak') {
+                        $r['alasan'] = $alasan;
+                    }
                     $ketemu = $r;
                 }
             }
