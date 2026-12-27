@@ -193,5 +193,5 @@ Akun pelanggan dibuat sendiri melalui halaman **Registrasi**.
 
 Dikembangkan sebagai proyek pembelajaran pemrograman web.
 
-- Nama: *(isi nama kamu)*
+- Nama: *(Nikolas Rayendra)*
 - GitHub: [RayenDahh](https://github.com/RayenDahh)
