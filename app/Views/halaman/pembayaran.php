@@ -85,5 +85,7 @@
 <?= $this->include('komponen/toast') ?>
 
 <?= $this->include('komponen/skrip_inti') ?>
+  <link rel="stylesheet" href="css/bukti.css">
+  <script src="js/bukti.js"></script>
   <script src="js/pembayaran.js"></script>
 <?= $this->endSection() ?>
