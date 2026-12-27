@@ -9,13 +9,14 @@ $routes->post('api/login', 'Auth::login');
 $routes->post('api/register', 'Auth::register');
 $routes->post('api/logout', 'Auth::logout');
 $routes->get('api/me', 'Auth::me');
-
 $routes->get('api/paket', 'Paket::index');
 $routes->post('api/paket', 'Paket::ubah');
 
-$routes->get('daftar.html', 'Halaman::daftar', ['filter' => 'role:user']);
-$routes->get('api/pendaftaran', 'Pendaftaran::index', ['filter' => 'role:admin,owner,user']);
-$routes->post('api/pendaftaran', 'Pendaftaran::kirim', ['filter' => 'role:user']);
+foreach (['pendaftaran', 'pelanggan', 'users', 'pembayaran', 'bukti'] as $nama) {
+    $routes->match(['GET', 'POST'], "api/{$nama}", "Api::{$nama}");
+}
 
-$routes->get('admin.html', 'Halaman::admin', ['filter' => 'role:admin']);
-$routes->post('api/pendaftaran/proses', 'Pendaftaran::proses', ['filter' => 'role:admin']);
+// halaman terlindungi
+foreach (['admin' => 'admin', 'owner' => 'owner', 'pembayaran' => 'user', 'daftar' => 'user'] as $hal => $role) {
+    $routes->get("{$hal}.html", "Halaman::tampil/{$hal}", ['filter' => "role:{$role}"]);
+}

@@ -25,7 +25,7 @@ class Role implements FilterInterface
 
         if (! $user) {
             $query = (string) $request->getUri()->getQuery();
-            $next  = 'daftar.html' . ($query !== '' ? '?' . $query : '');
+            $next  = basename($request->getUri()->getRoutePath()) . ($query !== '' ? '?' . $query : '');
 
             return redirect()->to(base_url('login.html') . '?next=' . rawurlencode($next));
         }
