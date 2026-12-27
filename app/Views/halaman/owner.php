@@ -1,21 +1,23 @@
-<!DOCTYPE html>
-<html lang="id">
+<?= $this->extend('layout') ?>
 
-<head>
-  <!-- Ikon: Uicons by Flaticon (https://www.flaticon.com/uicons) -->
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Owner – Rekamaya</title>
+<?= $this->section('title') ?>Dashboard Owner – Rekamaya<?= $this->endSection() ?>
+
+<?= $this->section('head') ?>
+<!-- Ikon: Uicons by Flaticon (https://www.flaticon.com/uicons) -->
+  
+  
+  
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/pembayaran.css">
   <link rel="stylesheet"
     href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" />
   <link rel="icon" href="data:,">
-</head>
+<?= $this->endSection() ?>
 
-<body>
+<?= $this->section('bodyAttr') ?><?= $this->endSection() ?>
 
-  <aside class="sidebar">
+<?= $this->section('content') ?>
+<aside class="sidebar">
     <div class="brand">
       <img src="images/logo-icon.png" alt="Logo Rekamaya" class="brand-logo">
       <div>
@@ -268,6 +270,4 @@
   <script src="js/data-paket.js"></script>
   <script src="js/payment.js"></script>
   <script src="js/owner.js"></script>
-</body>
-
-</html>
+<?= $this->endSection() ?>

@@ -1,21 +1,23 @@
-<!DOCTYPE html>
-<html lang="id">
+<?= $this->extend('layout') ?>
 
-<head>
-  <!-- Ikon: Uicons by Flaticon (https://www.flaticon.com/uicons) -->
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pembayaran Tagihan – Rekamaya</title>
+<?= $this->section('title') ?>Pembayaran Tagihan – Rekamaya<?= $this->endSection() ?>
+
+<?= $this->section('head') ?>
+<!-- Ikon: Uicons by Flaticon (https://www.flaticon.com/uicons) -->
+  
+  
+  
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/pembayaran.css">
   <link rel="stylesheet"
     href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" />
   <link rel="icon" href="data:,">
-</head>
+<?= $this->endSection() ?>
 
-<body class="pay-page">
+<?= $this->section('bodyAttr') ?> class="pay-page"<?= $this->endSection() ?>
 
-  <header class="pay-top">
+<?= $this->section('content') ?>
+<header class="pay-top">
     <a href="index.html" class="pay-brand">
       <img src="images/logo-icon.png" alt="Logo Rekamaya" class="brand-logo">
       <div><strong>REKAMAYA</strong><span>Pembayaran Tagihan</span></div>
@@ -94,6 +96,4 @@
   <script src="js/data-paket.js"></script>
   <script src="js/payment.js"></script>
   <script src="js/pembayaran.js"></script>
-</body>
-
-</html>
+<?= $this->endSection() ?>

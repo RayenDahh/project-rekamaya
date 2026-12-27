@@ -1,11 +1,11 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description"
+<?= $this->extend('layout') ?>
+
+<?= $this->section('title') ?>Rekamaya - Internet Tanpa Batas | Rekamaya Inti Media<?= $this->endSection() ?>
+
+<?= $this->section('head') ?>
+<meta name="description"
     content="Rekamaya - Internet Tanpa Batas untuk Rumah dan Bisnis Anda. Koneksi ultra cepat dan stabil di Sindangagung." />
-  <title>Rekamaya - Internet Tanpa Batas | Rekamaya Inti Media</title>
+  
   <link rel="stylesheet" href="css/style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,10 +15,12 @@
     href="https://cdn-uicons.flaticon.com/2.6.0/uicons-solid-rounded/css/uicons-solid-rounded.css" />
   <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-brands/css/uicons-brands.css" />
   <link rel="icon" href="data:,">
-</head>
-<body>
+<?= $this->endSection() ?>
 
-  <div class="nav-top-bar">
+<?= $this->section('bodyAttr') ?><?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<div class="nav-top-bar">
     <div class="container">
       <span>Jl. Purwasari-Sindangagung, Sindangagung, Kec. Sindangagung, Kabupaten Kuningan, Jawa Barat 45573</span>
       <span>
@@ -487,6 +489,4 @@
   <script src="js/data-paket.js"></script>
   <script src="js/payment.js"></script>
   <script src="js/script.js"></script>
-</body>
-
-</html>
+<?= $this->endSection() ?>

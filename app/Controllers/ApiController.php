@@ -39,7 +39,7 @@ abstract class ApiController extends BaseController
 
     protected function paketAda(string $nama): bool
     {
-        $paket = (new \App\Libraries\JsonStore('paket'))->ubah(static fn (array $l) => $l);
+        $paket = (new \App\Models\PaketModel())->semua();
 
         return in_array($nama, array_column($paket, 'nama'), true);
     }

@@ -2,7 +2,7 @@
 
 namespace App\Controllers;
 
-use App\Libraries\JsonStore;
+use App\Models\UserModel;
 
 class Auth extends BaseController
 {
@@ -18,7 +18,7 @@ class Auth extends BaseController
             return $this->balas(['ok' => false, 'pesan' => 'Username dan Password wajib diisi!'], 422);
         }
 
-        $user = $this->cari($this->users(), $username);
+        $user = (new UserModel())->cari($username);
         if ($user === null || ! password_verify($password, $user['password'])) {
             usleep(300000);
 
@@ -65,18 +65,7 @@ class Auth extends BaseController
             return $this->balas(['ok' => false, 'pesan' => 'Username tersebut tidak diperbolehkan!'], 422);
         }
 
-        $this->users();
-        $dipakai = false;
-        (new JsonStore('users'))->ubah(function (array $users) use ($data, &$dipakai) {
-            if ($this->cari($users, $data['username']) !== null) {
-                $dipakai = true;
-            } else {
-                $users[] = $this->akun($data['username'], $data['password'], 'user');
-            }
-
-            return $users;
-        });
-        if ($dipakai) {
+        if (! (new UserModel())->daftar($data['username'], $data['password'])) {
             return $this->balas(['ok' => false, 'pesan' => 'Username sudah digunakan!'], 409);
         }
 
@@ -114,31 +103,6 @@ class Auth extends BaseController
     private function balas(array $data, int $kode = 200)
     {
         return $this->response->setStatusCode($kode)->setHeader('Cache-Control', 'no-store')->setJSON($data);
-    }
-
-    // Ambil semua user; buat akun demo admin dan owner kalau masih kosong
-    private function users(): array
-    {
-        return (new JsonStore('users'))->ubah(fn (array $u) => $u ?: [
-            $this->akun('admin', 'admin123', 'admin'),
-            $this->akun('owner', 'owner123', 'owner'),
-        ]);
-    }
-
-    private function akun(string $username, string $password, string $role): array
-    {
-        return ['username' => $username, 'password' => password_hash($password, PASSWORD_DEFAULT), 'role' => $role];
-    }
-
-    private function cari(array $users, string $username): ?array
-    {
-        foreach ($users as $u) {
-            if (strcasecmp($u['username'], $username) === 0) {
-                return $u;
-            }
-        }
-
-        return null;
     }
 
     private function tujuan(string $role, string $next): string

@@ -156,7 +156,7 @@ class PembayaranModel extends JsonModel
     {
         $hariIni ??= self::hariIni();
         $pendaftaran = (new PendaftaranModel())->semua();
-        $paket       = (new \App\Libraries\JsonStore('paket'))->ubah(static fn (array $l) => $l);
+        $paket       = (new PaketModel())->semua();
 
         [, , $berubah] = self::sinkronTagihan((new self())->semua(), $pendaftaran, $paket, $hariIni);
         if (!$berubah) {

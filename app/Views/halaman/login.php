@@ -1,18 +1,16 @@
-<!DOCTYPE html>
-<html lang="id">
+<?= $this->extend('layout') ?>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Rekamaya Inti Media</title>
+<?= $this->section('title') ?>Login - Rekamaya Inti Media<?= $this->endSection() ?>
 
-    <link rel="stylesheet" href="css/style.css">
+<?= $this->section('head') ?>
+<link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="data:,">
-</head>
+<?= $this->endSection() ?>
 
-<body class="login-page">
+<?= $this->section('bodyAttr') ?> class="login-page"<?= $this->endSection() ?>
 
-    <div class="login-card">
+<?= $this->section('content') ?>
+<div class="login-card">
 
         <div class="login-logo">
             <img src="images/logo-rekamaya.png" alt="Logo Rekamaya Inti Media" class="login-logo-img">
@@ -48,7 +46,4 @@
 
     <script src="js/data-paket.js"></script>
     <script src="js/script.js"></script>
-
-</body>
-
-</html>
+<?= $this->endSection() ?>

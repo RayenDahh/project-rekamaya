@@ -3,7 +3,10 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', static fn () => redirect()->to(base_url('index.html')));
+$routes->get('/', 'Halaman::tampil/index');
+foreach (['index', 'login', 'register'] as $hal) {
+    $routes->get("{$hal}.html", "Halaman::tampil/{$hal}");
+}
 
 $routes->post('api/login', 'Auth::login');
 $routes->post('api/register', 'Auth::register');

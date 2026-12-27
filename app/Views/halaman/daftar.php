@@ -1,17 +1,16 @@
-<!DOCTYPE html>
-<html lang="id">
+<?= $this->extend('layout') ?>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pendaftaran Rekamaya</title>
-    <link rel="stylesheet" href="css/style.css">
+<?= $this->section('title') ?>Pendaftaran Rekamaya<?= $this->endSection() ?>
+
+<?= $this->section('head') ?>
+<link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="data:,">
-</head>
+<?= $this->endSection() ?>
 
-<body class="daftar-page">
+<?= $this->section('bodyAttr') ?> class="daftar-page"<?= $this->endSection() ?>
 
-    <div class="daftar-card">
+<?= $this->section('content') ?>
+<div class="daftar-card">
 
         <h2>Form Pendaftaran</h2>
 
@@ -51,6 +50,4 @@
 
     <script src="js/data-paket.js"></script>
     <script src="js/script.js"></script>
-</body>
-
-</html>
+<?= $this->endSection() ?>
