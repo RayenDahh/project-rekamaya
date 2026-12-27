@@ -111,3 +111,5 @@ vendor/
 
 # Visual Studio Code
 .vscode/
+
+writable/data/
