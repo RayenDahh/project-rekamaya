@@ -89,22 +89,22 @@ function sinkronTagihan(array $data, array $pendaftaran, array $paket, string $h
         $harga = $hargaPaket[$r['paket']];
 
         $periodeAda = [];
+        $periodeUser = []; // tagihan pelanggan yang sama, dari pendaftaran mana pun
         foreach ($data as $p) {
             if ((string) $p['idPendaftaran'] === (string) $r['id']) {
                 $periodeAda[$p['periode']] = true;
             }
+            if ($p['username'] === $r['username'] && $p['status'] !== 'DIBATALKAN') {
+                $periodeUser[$p['periode']] = true;
+            }
         }
-        $pertama = !$periodeAda;
-        if ($pertama) {
-            $awal = $sekarang;
-        } else {
-            $kunci = array_map('strval', array_keys($periodeAda));
-            sort($kunci);
-            $awal = $kunci[0];
-        }
+        $pertama = !$periodeAda && !$periodeUser;
+        $kunci   = array_map('strval', array_keys($periodeAda));
+        sort($kunci);
+        $awal = $kunci[0] ?? $sekarang;
 
         for ($ym = $awal; $ym <= $sekarang; $ym = tambahBulan($ym, 1)) {
-            if (isset($periodeAda[$ym])) {
+            if (isset($periodeAda[$ym]) || isset($periodeUser[$ym])) {
                 continue;
             }
             $jatuhTempo = $pertama
