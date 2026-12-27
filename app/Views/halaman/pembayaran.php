@@ -17,7 +17,7 @@
     <div class="pay-top-right">
       <span id="payUser">-</span>
       <a href="index.html" class="btn btn-outline">Beranda</a>
-      <a href="password.html" style="display:block;margin:8px 0;color:inherit;text-align:center">Ganti Password</a>
+      <a href="password.html" class="link-password">Ganti Password</a>
       <button class="btn btn-delete" onclick="logout()">Keluar</button>
     </div>
   </header>

@@ -33,4 +33,5 @@
 
 <?= $this->include('komponen/skrip_inti') ?>
   <script src="js/owner.js"></script>
+  <script src="js/menu.js"></script>
 <?= $this->endSection() ?>

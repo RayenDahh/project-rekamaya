@@ -724,3 +724,9 @@ body {
   .content { margin-left: 0; padding: 68px 16px 24px; min-width: 0; }
   .content table { display: block; overflow-x: auto; }
 }
+
+/* isian di dalam kotak konfirmasi */
+.input-modal { display: block; width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px; }
+
+/* tautan menuju halaman ganti password */
+.link-password { display: block; margin: 8px 0; color: inherit; text-align: center; }
