@@ -76,6 +76,7 @@
               <span class="pd-pay-count" id="pdTagihanCount" style="display:none">0</span>
             </a>
 
+            <a href="password.html" style="display:block;margin:8px 0;color:inherit;text-align:center">Ganti Password</a>
             <button class="pd-logout" onclick="logout()">
               <i class="fi fi-rr-sign-out"></i>
               Keluar dari Akun
@@ -123,6 +124,7 @@
           <i class="fi fi-rr-receipt"></i> Tagihan &amp; Pembayaran
           <span class="pd-pay-count" id="mobileTagihanCount" style="display:none">0</span>
         </a>
+        <a href="password.html" style="display:block;margin:8px 0;color:inherit;text-align:center">Ganti Password</a>
         <button class="btn btn-outline" onclick="logout()"
           style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px">Keluar</button>
       </div>

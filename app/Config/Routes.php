@@ -30,3 +30,6 @@ $routes->get('api/pelanggan', 'Pelanggan::index', ['filter' => 'role:admin,owner
 $routes->post('api/pelanggan', 'Pelanggan::proses', ['filter' => 'role:admin']);
 $routes->get('api/users', 'Users::index', ['filter' => 'role:admin']);
 $routes->post('api/users', 'Users::hapus', ['filter' => 'role:admin']);
+
+$routes->get('password.html', 'Halaman::tampil/password', ['filter' => 'role:admin,owner,user']);
+$routes->post('api/password', 'Users::password', ['filter' => 'role:admin,owner,user']);
