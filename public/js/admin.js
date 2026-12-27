@@ -449,7 +449,8 @@ function renderUsers() {
       <td><span class="badge badge-${u.role === 'admin' ? 'approved' : 'active'}">${esc(u.role || 'user')}</span></td>
       <td>
         ${u.role === 'user'
-          ? `<button class="btn btn-delete" data-u="${esc(u.username)}" onclick="deleteUser(this.dataset.u)"><i class="fi fi-rr-trash"></i> Hapus</button>`
+          ? `<button class="btn btn-outline" data-u="${esc(u.username)}" onclick="resetPassword(this.dataset.u)">Reset Password</button>
+             <button class="btn btn-delete" data-u="${esc(u.username)}" onclick="deleteUser(this.dataset.u)"><i class="fi fi-rr-trash"></i> Hapus</button>`
           : '-'}
       </td>
     </tr>`
@@ -607,3 +608,35 @@ muatDataAdmin().then(ok => {
   if (!ok) alert('Sebagian data gagal dimuat. Pastikan server PHP berjalan dan Anda login sebagai admin, lalu muat ulang halaman.');
   renderAll();
 });
+
+function resetPassword(username) {
+  openConfirm('Reset Password', `Password baru untuk "${username}" (minimal 6 karakter).`, 'Simpan', 'btn-delete', async function () {
+    const baru = document.getElementById('passwordBaru').value;
+    const hasil = await panggilApi('api/password', { aksi: 'reset', username, baru });
+    showToast(hasil.pesan || 'Gagal mengubah password.', hasil.ok ? 'success' : 'error');
+  });
+  const input = document.createElement('input');
+  input.id = 'passwordBaru';
+  input.type = 'text';
+  input.placeholder = 'Password baru';
+  input.style.cssText = 'display:block;width:100%;margin-top:12px;padding:10px';
+  document.getElementById('confirmMsg').appendChild(input);
+}
+
+// tombol menu untuk layar HP: sidebar disembunyikan dulu
+(function () {
+  const sidebar = document.querySelector('.sidebar');
+  if (!sidebar) return;
+  const tombol = document.createElement('button');
+  tombol.type = 'button';
+  tombol.className = 'menu-toggle';
+  tombol.textContent = '☰';
+  tombol.setAttribute('aria-label', 'Buka menu');
+  const tirai = document.createElement('div');
+  tirai.className = 'menu-tirai';
+  const atur = buka => { sidebar.classList.toggle('open', buka); tirai.classList.toggle('open', buka); };
+  tombol.onclick = () => atur(true);
+  tirai.onclick = () => atur(false);
+  sidebar.addEventListener('click', e => { if (e.target.closest('a')) atur(false); });
+  document.body.append(tombol, tirai);
+})();
