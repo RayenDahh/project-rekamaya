@@ -3,15 +3,7 @@
 <?= $this->section('title') ?>Pembayaran Tagihan – Rekamaya<?= $this->endSection() ?>
 
 <?= $this->section('head') ?>
-<!-- Ikon: Uicons by Flaticon (https://www.flaticon.com/uicons) -->
-  
-  
-  
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/pembayaran.css">
-  <link rel="stylesheet"
-    href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" />
-  <link rel="icon" href="data:,">
+<?= $this->include('komponen/head_dashboard') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('bodyAttr') ?> class="pay-page"<?= $this->endSection() ?>
@@ -89,11 +81,8 @@
         rel="noopener">Flaticon</a></p>
   </main>
 
-  <div id="toast">
-    <div class="toast-dot"></div><span id="toastMsg"></span>
-  </div>
+<?= $this->include('komponen/toast') ?>
 
-  <script src="js/data-paket.js"></script>
-  <script src="js/payment.js"></script>
+<?= $this->include('komponen/skrip_inti') ?>
   <script src="js/pembayaran.js"></script>
 <?= $this->endSection() ?>
