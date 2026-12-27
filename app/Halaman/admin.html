@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Rekamaya Inti Media</title>
+<style>
+body{font-family:sans-serif;margin:24px;color:#222}
+.tabel{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #ddd;padding:8px;text-align:left}
+th{background:#f3eefa}
+button{padding:6px 10px;margin:2px;cursor:pointer}
+</style>
+</head>
+<body>
+<h2>Data Pendaftaran</h2>
+<button onclick="keluar()">Logout</button>
+<div class="tabel"><table>
+<thead><tr><th>Nama</th><th>Alamat</th><th>WhatsApp</th><th>Paket</th><th>Status</th><th>Aksi</th></tr></thead>
+<tbody id="isi"></tbody>
+</table></div>
+<script>
+const kirim = (url, data) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}).then(r => r.json());
+
+async function muat() {
+  const data = await (await fetch('api/pendaftaran')).json();
+  if (!data.ok) return alert(data.pesan);
+  const isi = document.getElementById('isi');
+  isi.textContent = '';
+  for (const r of data.pendaftaran) {
+    const tr = isi.insertRow();
+    for (const k of ['nama', 'alamat', 'telepon', 'paket', 'status']) tr.insertCell().textContent = r[k];
+    const sel = tr.insertCell();
+    const aksi = r.status === 'Menunggu Approval' ? ['setujui', 'tolak', 'hapus'] : ['hapus'];
+    for (const a of aksi) {
+      const b = document.createElement('button');
+      b.textContent = a[0].toUpperCase() + a.slice(1);
+      b.onclick = async () => {
+        if (a === 'hapus' && !confirm('Hapus data ini?')) return;
+        const hasil = await kirim('api/pendaftaran/proses', {aksi: a, id: r.id});
+        if (!hasil.ok) alert(hasil.pesan);
+        muat();
+      };
+      sel.appendChild(b);
+    }
+  }
+}
+
+async function keluar() {
+  await kirim('api/logout', {});
+  localStorage.clear();
+  location.href = 'login.html';
+}
+
+muat();
+</script>
+</body>
+</html>
