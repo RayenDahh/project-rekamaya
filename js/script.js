@@ -445,7 +445,8 @@ function tampilkanStatusPaket(username, semua) {
   };
 
   const info = statusMap[latest.status] || statusMap['Menunggu Approval'];
-  setMobile('Pendaftaran ' + latest.paket + ': ' + info.title);
+  const alasan = latest.status === 'Ditolak' && latest.alasan ? '. Alasan: ' + latest.alasan : '';
+  setMobile('Pendaftaran ' + latest.paket + ': ' + info.title + alasan);
 
   if (statusBox) {
     statusBox.className     = 'pd-status-box ' + info.cls;
